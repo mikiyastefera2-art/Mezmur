@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="utf-8">
+<title>Mezmur</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;700&family=Inter:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#121212;--card:#1e1e1e;--hi:#2a2a2a;--tx:#fff;--mu:#a7a7a7;--ac:#d4a537;--ac2:#7a1f2b;color-scheme:dark}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--tx);font:15px/1.4 "Inter","Noto Sans Ethiopic",system-ui,sans-serif;padding-top:env(safe-area-inset-top,0px)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#home{height:100%;overflow-y:auto;padding:16px 16px calc(150px + env(safe-area-inset-bottom,0px));background:linear-gradient(#3b1a1f 0,var(--bg) 260px)}
+h1{font-size:26px;font-weight:700;margin:8px 0 2px}
+.sub{color:var(--mu);margin-bottom:14px}
+#q{width:100%;padding:11px 14px;border-radius:8px;border:0;background:var(--hi);color:var(--tx);font:inherit;margin-bottom:12px}
+#q::placeholder{color:var(--mu)}
+.hero{display:flex;gap:10px;margin-bottom:18px}
+.hero button{flex:1;padding:12px;border-radius:8px;background:var(--ac);color:#111;font-weight:700}
+.hero button.alt{background:var(--hi);color:var(--tx)}
+.row{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:8px;width:100%;text-align:left}
+.row:active{background:var(--hi)}
+.art{flex:none;width:48px;height:48px;border-radius:4px;display:grid;place-items:center;font-size:22px;color:#fff9}
+.row .t{flex:1;min-width:0}
+.row b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{color:var(--mu)}
+.row.on b{color:var(--ac)}
+.empty{color:var(--mu);padding:24px 0;text-align:center}
+#mini{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-radius:10px;display:none;align-items:center;gap:10px;padding:8px 10px;box-shadow:0 4px 20px #000a}
+#mini .t{flex:1;min-width:0;text-align:left}
+#mini .bar{position:absolute;left:10px;right:10px;bottom:0;height:2px;background:#fff3}
+#mini .bar i{display:block;height:100%;width:0;background:var(--ac)}
+.ic{width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
+.ic svg{width:22px;height:22px;fill:currentColor}
+#full{position:fixed;inset:0;display:none;flex-direction:column;padding:calc(12px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));background:linear-gradient(var(--c1,#3b1a1f),#121212 75%);z-index:5}
+#full.open{display:flex}
+.top{display:flex;justify-content:space-between;align-items:center;color:var(--mu)}
+#cover{width:min(62vw,36vh);aspect-ratio:1;margin:14px auto;border-radius:8px;display:grid;place-items:center;font-size:72px;color:#fff8;box-shadow:0 10px 40px #0008}
+#lyr{flex:1;overflow-y:auto;display:none;margin:14px 0;padding:16px;border-radius:12px;background:#0004;font-size:19px;line-height:1.7;white-space:pre-wrap}
+#full.ly #lyr{display:block}
+#full.ly #cover{display:none}
+#ttl{font-size:21px;font-weight:700}
+#art{color:var(--mu);margin-bottom:10px}
+input[type=range]{width:100%;accent-color:var(--ac);height:20px}
+.tm{display:flex;justify-content:space-between;color:var(--mu);font-size:12px}
+.ctl{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.ctl .ic{width:48px;height:48px}
+.ctl .big{width:64px;height:64px;background:var(--tx);color:#111}
+.ctl .big svg{width:30px;height:30px}
+.on-t{color:var(--ac)}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="home">
+  <h1>መዝሙር</h1>
+  <div class="sub">Ethiopian Orthodox Tewahedo Mezmur</div>
+  <input id="q" type="search" placeholder="Search songs or singers">
+  <div class="hero">
+    <button id="playAll">Play all</button>
+    <button id="shuf" class="alt">Shuffle</button>
+  </div>
+  <div id="list"></div>
+</div>
+
+<button id="mini" aria-label="Open player">
+  <div class="art" id="mArt"></div>
+  <div class="t"><b id="mT"></b><small id="mA" style="color:var(--mu)"></small></div>
+  <span class="ic" id="mPlay" role="button" aria-label="Play or pause"></span>
+  <div class="bar"><i id="mBar"></i></div>
+</button>
+
+<section id="full">
+  <div class="top">
+    <button class="ic" id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg></button>
+    <span>Now playing</span>
+    <button id="lyBtn" style="padding:8px 4px">Lyrics</button>
+  </div>
+  <div id="cover"></div>
+  <div id="lyr"></div>
+  <div id="ttl"></div>
+  <div id="art"></div>
+  <input id="seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek">
+  <div class="tm"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+  <div class="ctl">
+    <button class="ic" id="shufB" aria-label="Shuffle"><svg viewBox="0 0 24 24"><path d="M17 3l4 4-4 4V8h-2.6l-3.1 4.1-1.6-1.2L12.6 6H17V3zM3 7h4.4l8 10H17v-3l4 4-4 4v-3h-2.6l-8.2-10H3V7zm0 10h4v2H3v-2z"/></svg></button>
+    <button class="ic" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6L18 18V6z"/></svg></button>
+    <button class="ic big" id="play" aria-label="Play or pause"></button>
+    <button class="ic" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
+    <button class="ic" id="repB" aria-label="Repeat"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
+  </div>
+</section>
+
+<audio id="au" preload="metadata"></audio>
+
+<script>
+/* ===== EDIT THIS LIST: add one object per new mezmur =====
+   audio  : direct HTTPS link to the .mp3 (your own hosting)
+   lyrics : paste your lyrics; use \n for new lines (or backticks for multi-line)
+*/
+const SONGS = [
+  { title:"እግዚአብሔር ስራው ድንቅ ነው", artist:"ቀሲስ እንዳልካቸው ዳኘው", audio:"audio/song1.mp3", lyrics:`እግዚአብሔር ስራው ድንቅ ነው
+ለእኔ ያደረገው ብዙ ነው
+እግዚአብሔር ስራው ድንቅ ነው
+ለእኔ ያረገልኝ ብዙ ነው
+
+እረዳት እርሱ ነው ከሰማያት
+እግዚአብሔር ጠባቂ የኔን ሕይወት
+ብርሃኑን በፊቴ የሚያበራ
+አምላኬ ድንቅ ነው የእርሱ ስራ
+     አዝ= = = = =
+በመንገዴ ሁሉ የሚመራኝ
+ስነሳ ስወድቅም የሚያስበኝ
+ማንም አልመጣልኝ ከወገኔ
+ከሁሉም ይበልጣል እርሱ ለኔ
+     አዝ= = = = =
+የእዳዬን ደብዳቤ ውድቅ አድርጎ
+ሕይወቴን መራልኝ ወደ በጎ
+ኧረ እንደእግዚአብሔር ማን ይሆናል
+እሱን ለሚፈሩት ይታመናል
+     አዝ= = = = =
+እንድ ቀን አስቤ ተጨንቄ
+ለመኖር አልቻልኩም ተተንቅቄ
+ሁሉን ነገር ለእርሱ ትቸዋለሁ
+በምሕረቱ ጥላ እኖራለሁ` },
+  { title:"አልጠግብም ባመሰግንህ", artist:"ዲያቆን አቤል መክብብ", audio:"audio/song2.mp3", lyrics:`አልጠግብም ባመሰግንህ ለኔ ያረከው ብዙ ነው(፪)
+ምሕረትህን አይቻለው ማዳንህን ቀምሻለው(፪)
+
+መላዕክቱ ቆመው በመንበሩ ዙሪያ
+ይዘምሩልሃል ብለው ሃሌ ሉያ
+መዝሙር ኃይላቸው ነው ምግባቸው ምስጋና
+በእነርሱ ላይ አንተ ሰልጥነሃልና
+       አዝ= = = = =
+ምሕረትህን አይቼ እንዳላየ ስኖር
+ጠዋት አመስግኜ ማታ ላይ ሳማርር
+ባህሩ ተከፍሎ በደረቅ ካለፍኩኝ
+በእያሪኮ ቅጥር እንድታመን እርዳኝ
+       አዝ= = = = =
+ጉልበቴ አንተ ነህ ማሸነፊያ ቀስቴ
+ማዳንህን አይቶ አፈረ ጠላቴ
+በዮርዳኖስ ማዶ በክፋት ሲያወሩ
+ባህሩን ስትከፍለው አይተው ተሸበሩ
+       አዝ= = = = =
+ከንፈሮቼን ክፈት ላውራው ምስጋናህን
+ሳላቋርጥ ላውጅ የማዳን ሥራህን
+የመስቀሉን ነገር የፍቅርህን ዋጋ
+ለፍጥረት ልመስክር በሰጠኸኝ ጸጋ
+       አዝ= = = = =
+ቀኝህና ክንድህ ምሕረትህ ባይረዳኝ
+ጥበብና ኃይሌ ዛሬን መች አሳየኝ
+እንዳመሰግንህ አግዘኝ አባቴ
+በቤትህ መኖር ነው ዘላለም መሻቴ` },
+  { title:"ተክለሃይማኖት ጻድቅ", artist:"ዲያቆን ሱፍቃድ አንዳርጋቸው", audio:"audio/song3.mp3", lyrics:`ተክለሃይማኖት ጻድቅ
+ስምህ ያድናል ከመውደቅ
+ቅኔ ልቀኝልህ ልዘምር በደስታ
+አይቻለሁ በአንተ ችግሬ ሲፈታ (፪)
+
+ስጋዬ ታሞብኝ ተጨንቃ ሕይወቴ
+በስምህ ታመንኩኝ ተክለ አብ አባቴ
+ከቤቴ ሳልወጣ ገዳምክን ሳስበው
+መከራው አልፎልኝ በአይኔ አይቻለሁ
+
+ኢትዮጵያዊው ጻድቅ ተክለሃይማኖት
+አገሬ ትፈወስ ይታሰር አጋንንት
+
+ስፍገመገም ልወድቅ በዝቶ ፈተናዬ
+ደገፍከኝ አባቴ መተህ መመኪያዬ
+ተስፋዬ ተሟጦ አይኔን እንባ ሞልቶ
+ጸበልህ ሲነካኝ አገኘሁኝ ድህነት
+
+ኢትዮጵያዊው ጻድቅ ተክለሃይማኖት
+ሀገሬ ትፈወስ ይታሰር አጋንንት
+
+በተስፋ ሞልተኸኝ ስመጣ ከደጅህ
+የበዛው ሕመሜ ሸፈንከው በጽድቅህ
+ሞኝ ነው ይሉኛል ሳያውቁ አባቴ
+መሰከርኩ ልጅህ በርትቶ ጉልበቴ
+
+ኢትዮጵያዊው ጻድቅ ተክለሃይማኖት
+ሀገሬ ትፈወስ ይታሰር አጋንንት
+
+ከችግር ከሐዘን ያመነህ ይወጣል
+አይኑ ተከፍቶለት አብርቶ ይታያል
+በሰው እጅ የመጣ ነበር ይሆን እና
+ድኖ ይመለሳል በጽድቅህ ገናና
+
+ኢትዮጵያዊው ጻድቅ ተክለሃይማኖት
+ሀገሬ ትፈወስ ይታሰር አጋንንት
+
+የደብረ አስቦቱ የኢቲሳው አባት
+መሰከረች ዛሬ ጽላልሽ በእውነት
+ክንፍን የተሸለምክ የምሕረት አባት
+ዳቢሎስ አፈረ ስትታይ በዳሞት
+
+ኢትዮጵያዊው ጻድቅ ተክለሃይማኖት
+ሀገሬ ትፈወስ ይታሰር አጋንንት` }
+];
+
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#121212'); tg.setBackgroundColor('#121212'); } catch(e){} }
+
+const $ = id => document.getElementById(id);
+const au = $('au');
+const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+const PAUSE = '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+const palette = ['#7a1f2b','#1f4e5f','#5b3a1e','#3d2a5c','#1e4d3a','#6b4e12'];
+const colorOf = i => palette[i % palette.length];
+
+let cur = -1, shuffle = false, repeat = false, view = SONGS.map((_, i) => i);
+
+function fmt(s){ if(!isFinite(s)) return '0:00'; s=Math.floor(s); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function artEl(el,i,size){ el.style.background = 'linear-gradient(135deg,'+colorOf(i)+',#111)'; el.textContent = '✝'; }
+
+function renderList(){
+  const q = $('q').value.trim().toLowerCase();
+  view = SONGS.map((s,i)=>i).filter(i => !q || (SONGS[i].title+' '+SONGS[i].artist).toLowerCase().includes(q));
+  const box = $('list'); box.innerHTML = '';
+  if(!view.length){ box.innerHTML = '<div class="empty">No songs found. Try another word.</div>'; return; }
+  view.forEach(i => {
+    const b = document.createElement('button');
+    b.className = 'row' + (i===cur?' on':'');
+    b.innerHTML = '<div class="art"></div><div class="t"><b></b><small></small></div>';
+    artEl(b.querySelector('.art'), i);
+    b.querySelector('b').textContent = SONGS[i].title;
+    b.querySelector('small').textContent = SONGS[i].artist;
+    b.onclick = () => load(i, true);
+    box.appendChild(b);
+  });
+}
+
+function load(i, play){
+  cur = i; const s = SONGS[i];
+  au.src = s.audio;
+  $('mini').style.display = 'flex';
+  $('mT').textContent = $('ttl').textContent = s.title;
+  $('mA').textContent = $('art').textContent = s.artist;
+  $('lyr').textContent = s.lyrics || 'Lyrics coming soon.';
+  $('lyr').scrollTop = 0;
+  artEl($('mArt'), i); artEl($('cover'), i);
+  $('full').style.setProperty('--c1', colorOf(i));
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({title:s.title, artist:s.artist});
+  renderList();
+  if(play) au.play().catch(()=>{});
+}
+function step(d){
+  if(!view.length) return;
+  let n;
+  if(shuffle) n = view[Math.floor(Math.random()*view.length)];
+  else { const p = view.indexOf(cur); n = view[(p + d + view.length) % view.length]; if(p<0) n = view[0]; }
+  load(n, true);
+}
+function toggle(){ if(cur<0) return load(view[0] ?? 0, true); au.paused ? au.play().catch(()=>{}) : au.pause(); }
+function sync(){ const h = au.paused ? PLAY : PAUSE; $('play').innerHTML = h; $('mPlay').innerHTML = h; }
+
+au.onplay = au.onpause = sync;
+au.onended = () => repeat ? (au.currentTime = 0, au.play()) : step(1);
+au.onloadedmetadata = () => $('dur').textContent = fmt(au.duration);
+au.onerror = () => { $('mA').textContent = 'Audio not found. Check the file link.'; };
+au.ontimeupdate = () => {
+  const p = au.duration ? au.currentTime / au.duration * 100 : 0;
+  $('mBar').style.width = p + '%'; $('seek').value = p; $('cur').textContent = fmt(au.currentTime);
+};
+$('seek').oninput = e => { if(au.duration) au.currentTime = e.target.value / 100 * au.duration; };
+
+$('play').onclick = toggle;
+$('mPlay').onclick = e => { e.stopPropagation(); toggle(); };
+$('next').onclick = () => step(1);
+$('prev').onclick = () => au.currentTime > 4 ? au.currentTime = 0 : step(-1);
+$('mini').onclick = () => $('full').classList.add('open');
+$('close').onclick = () => $('full').classList.remove('open');
+$('lyBtn').onclick = () => { const f=$('full'); f.classList.toggle('ly'); $('lyBtn').textContent = f.classList.contains('ly') ? 'Cover' : 'Lyrics'; };
+$('shufB').onclick = () => { shuffle=!shuffle; $('shufB').classList.toggle('on-t', shuffle); };
+$('repB').onclick = () => { repeat=!repeat; $('repB').classList.toggle('on-t', repeat); };
+$('playAll').onclick = () => { shuffle=false; load(view[0] ?? 0, true); };
+$('shuf').onclick = () => { shuffle=true; $('shufB').classList.add('on-t'); load(view[Math.floor(Math.random()*view.length)] ?? 0, true); };
+$('q').oninput = renderList;
+
+// Open a specific song from a channel link: t.me/yourbot/app?startapp=2  (2 = song number, starting at 1)
+const sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
+renderList(); sync();
+if (sp && SONGS[parseInt(sp,10)-1]) { load(parseInt(sp,10)-1, false); $('full').classList.add('open'); }
+</script>
+</body>
+</html>
