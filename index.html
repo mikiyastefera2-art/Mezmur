@@ -27,6 +27,11 @@ h1{font-size:26px;font-weight:700;margin:8px 0 2px}
 .row b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row small{color:var(--mu)}
 .row.on b{color:var(--ac)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}
+.chips:empty{display:none}
+.chip{flex:none;padding:7px 14px;border-radius:999px;background:var(--hi);white-space:nowrap}
+.chip.on{background:var(--ac);color:#111;font-weight:700}
+.art.round{border-radius:50%}
 .empty{color:var(--mu);padding:24px 0;text-align:center}
 #mini{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-radius:10px;display:none;align-items:center;gap:10px;padding:8px 10px;box-shadow:0 4px 20px #000a}
 #mini .t{flex:1;min-width:0;text-align:left}
@@ -58,7 +63,9 @@ input[type=range]{width:100%;accent-color:var(--ac);height:20px}
   <h1>መዝሙር</h1>
   <div class="sub">Ethiopian Orthodox Tewahedo Mezmur</div>
   <input id="q" type="search" placeholder="Search songs or singers">
-  <div class="hero">
+  <div class="chips" id="tabs"></div>
+  <div class="chips" id="cats"></div>
+  <div class="hero" id="hero">
     <button id="playAll">Play all</button>
     <button id="shuf" class="alt">Shuffle</button>
   </div>
@@ -101,7 +108,7 @@ input[type=range]{width:100%;accent-color:var(--ac);height:20px}
    lyrics : paste your lyrics; use \n for new lines (or backticks for multi-line)
 */
 const SONGS = [
-  { title:"እግዚአብሔር ስራው ድንቅ ነው", artist:"ቀሲስ እንዳልካቸው ዳኘው", audio:"audio/song1.mp3", lyrics:`እግዚአብሔር ስራው ድንቅ ነው
+  { title:"እግዚአብሔር ስራው ድንቅ ነው", artist:"ቀሲስ እንዳልካቸው ዳኘው", category:"🌦 ወቅታዊ መዝሙራት", audio:"audio/song1.mp3", lyrics:`እግዚአብሔር ስራው ድንቅ ነው
 ለእኔ ያደረገው ብዙ ነው
 እግዚአብሔር ስራው ድንቅ ነው
 ለእኔ ያረገልኝ ብዙ ነው
@@ -125,7 +132,7 @@ const SONGS = [
 ለመኖር አልቻልኩም ተተንቅቄ
 ሁሉን ነገር ለእርሱ ትቸዋለሁ
 በምሕረቱ ጥላ እኖራለሁ` },
-  { title:"አልጠግብም ባመሰግንህ", artist:"ዲያቆን አቤል መክብብ", audio:"audio/song2.mp3", lyrics:`አልጠግብም ባመሰግንህ ለኔ ያረከው ብዙ ነው(፪)
+  { title:"አልጠግብም ባመሰግንህ", artist:"ዲያቆን አቤል መክብብ", category:"🌦 ወቅታዊ መዝሙራት", audio:"audio/song2.mp3", lyrics:`አልጠግብም ባመሰግንህ ለኔ ያረከው ብዙ ነው(፪)
 ምሕረትህን አይቻለው ማዳንህን ቀምሻለው(፪)
 
 መላዕክቱ ቆመው በመንበሩ ዙሪያ
@@ -152,7 +159,7 @@ const SONGS = [
 ጥበብና ኃይሌ ዛሬን መች አሳየኝ
 እንዳመሰግንህ አግዘኝ አባቴ
 በቤትህ መኖር ነው ዘላለም መሻቴ` },
-  { title:"ተክለሃይማኖት ጻድቅ", artist:"ዲያቆን ሱፍቃድ አንዳርጋቸው", audio:"audio/song3.mp3", lyrics:`ተክለሃይማኖት ጻድቅ
+  { title:"ተክለሃይማኖት ጻድቅ", artist:"ዲያቆን ሱፍቃድ አንዳርጋቸው", category:"👑 የቅዱሳን መዝሙራት", audio:"audio/song3.mp3", lyrics:`ተክለሃይማኖት ጻድቅ
 ስምህ ያድናል ከመውደቅ
 ቅኔ ልቀኝልህ ልዘምር በደስታ
 አይቻለሁ በአንተ ችግሬ ሲፈታ (፪)
@@ -213,18 +220,57 @@ let cur = -1, shuffle = false, repeat = false, view = SONGS.map((_, i) => i);
 function fmt(s){ if(!isFinite(s)) return '0:00'; s=Math.floor(s); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
 function artEl(el,i,size){ el.style.background = 'linear-gradient(135deg,'+colorOf(i)+',#111)'; el.textContent = '✝'; }
 
+let tab='songs', cat='All', artist=null;
+const CATS = ['All',
+  '👏 የቸብቸቦ መዝሙራት',
+  '🎻 የበገና መዝሙራት',
+  '👑 የቅዱሳን መዝሙራት',
+  '⛪️ የንግስ መዝሙራት',
+  '💍 የሠርግ መዝሙራት',
+  '🌦 ወቅታዊ መዝሙራት'];
+const ARTISTS = [...new Set(SONGS.map(s => s.artist))];
+
+function chip(label, on, fn){ const b=document.createElement('button'); b.className='chip'+(on?' on':''); b.textContent=label; b.onclick=fn; return b; }
+function renderChips(){
+  const t=$('tabs'); t.innerHTML='';
+  t.append(chip('Songs',tab==='songs',()=>{tab='songs';renderList();}), chip('Artists',tab==='artists',()=>{tab='artists';artist=null;renderList();}));
+  const c=$('cats'); c.innerHTML='';
+  if(tab==='songs'){
+    if(artist) c.append(chip('✕ '+artist,true,()=>{artist=null;renderList();}));
+    CATS.forEach(k=>c.append(chip(k==='All'?'All':k,k===cat,()=>{cat=k;renderList();})));
+  }
+}
+
 function renderList(){
   const q = $('q').value.trim().toLowerCase();
-  view = SONGS.map((s,i)=>i).filter(i => !q || (SONGS[i].title+' '+SONGS[i].artist).toLowerCase().includes(q));
+  view = SONGS.map((s,i)=>i).filter(i=>{ const s=SONGS[i];
+    return (cat==='All'||s.category===cat) && (!artist||s.artist===artist) && (!q||(s.title+' '+s.artist+' '+(s.category||'')).toLowerCase().includes(q)); });
+  renderChips();
+  $('hero').style.display = tab==='songs' ? 'flex' : 'none';
   const box = $('list'); box.innerHTML = '';
-  if(!view.length){ box.innerHTML = '<div class="empty">No songs found. Try another word.</div>'; return; }
+  if(tab==='artists'){
+    const names = ARTISTS.filter(a=>!q||a.toLowerCase().includes(q));
+    if(!names.length){ box.innerHTML = '<div class="empty">No artists found. Try another word.</div>'; return; }
+    names.forEach(a=>{
+      const n = SONGS.filter(s=>s.artist===a).length;
+      const b = document.createElement('button'); b.className='row';
+      b.innerHTML = '<div class="art round">♪</div><div class="t"><b></b><small></small></div>';
+      b.querySelector('.art').style.background = 'linear-gradient(135deg,'+colorOf(ARTISTS.indexOf(a))+',#111)';
+      b.querySelector('b').textContent = a;
+      b.querySelector('small').textContent = n + (n===1?' song':' songs');
+      b.onclick = ()=>{ artist=a; tab='songs'; cat='All'; renderList(); };
+      box.appendChild(b);
+    });
+    return;
+  }
+  if(!view.length){ box.innerHTML = '<div class="empty">'+(cat!=='All'&&!q&&!artist?'No songs in this category yet.':'No songs found. Try another word.')+'</div>'; return; }
   view.forEach(i => {
     const b = document.createElement('button');
     b.className = 'row' + (i===cur?' on':'');
     b.innerHTML = '<div class="art"></div><div class="t"><b></b><small></small></div>';
     artEl(b.querySelector('.art'), i);
     b.querySelector('b').textContent = SONGS[i].title;
-    b.querySelector('small').textContent = SONGS[i].artist;
+    b.querySelector('small').textContent = SONGS[i].artist + (SONGS[i].category ? ' · ' + SONGS[i].category.split(' ')[0] : '');
     b.onclick = () => load(i, true);
     box.appendChild(b);
   });
