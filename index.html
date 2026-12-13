@@ -165,9 +165,51 @@ h1{line-height:1.55}
 .more{display:block;margin:16px auto;padding:10px 22px;border-color:#E6B84C66;color:var(--gold2);font-weight:600}
 .tgbtn{align-items:center;justify-content:center;height:48px;margin-top:12px;border-radius:999px;background:linear-gradient(145deg,var(--gold2),var(--gold));color:var(--ink);font-weight:700}
 #full.noaudio #seek,#full.noaudio .tm{display:none}
+
+.app{display:grid;height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.side,.lyrside{display:none}
+#home{height:auto;min-height:0}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:2px 4px 6px}
+#topicsWrap{margin-bottom:6px}
+.mu{color:var(--mu)}
+.side-brand{display:flex;align-items:center;gap:10px;padding:16px;border-bottom:1px solid var(--line)}
+.side-brand b{display:block;font-size:18px;line-height:1.4}.side-brand small{color:var(--mu);font-size:12px}
+.side nav{padding:10px 10px 0}
+.nv{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border-radius:10px;color:var(--mu);font-weight:600;text-align:left;margin-bottom:2px}
+.nv:hover{background:var(--s2)}.nv.on{background:var(--s2);color:var(--gold2)}
+.sidecats{flex:1;overflow-y:auto;padding:0 10px 12px}
+.lh{padding:14px 16px;border-bottom:1px solid var(--line)}.lh b{display:block;font-size:17px;line-height:1.5}.lh small{color:var(--mu)}
+.sidelyr{flex:1;overflow-y:auto;padding:18px 16px 30px;font-size:16.5px;line-height:1.85;text-align:center}
+.extra-ctl{display:flex;justify-content:center;gap:10px;margin-top:10px}
+.pill2{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--s2);font-size:13px;font-weight:600}
+.pill2.on{border-color:var(--gold);color:var(--gold2)}
+#infoBox{display:none;width:100%;max-height:100%;overflow-y:auto;padding:18px;border-radius:18px;background:var(--s1);border:1px solid #E6B84C40}
+.irow{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);line-height:1.6}
+.irow small{color:var(--mu);flex:none}.irow b{text-align:right;font-weight:600}
+#full.inf #cover,#full.inf #lyr{display:none}
+#full.inf #infoBox{display:block}
+#full.noaudio .extra-ctl{display:none}
+@media(min-width:1000px){
+  .app{grid-template-columns:250px minmax(0,1fr) 340px;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 10px 10px}
+  .side,.lyrside{display:flex;flex-direction:column;min-height:0;overflow:hidden;background:var(--s1);border:1px solid var(--line);border-radius:16px}
+  #home{border:1px solid var(--line);border-radius:16px;padding-bottom:120px}
+  #mini{left:270px;right:360px}
+  #full{padding-left:max(22px,calc(50% - 300px));padding-right:max(22px,calc(50% - 300px))}
+}
 </style>
 </head>
 <body>
+<div class="app">
+<aside class="side">
+  <div class="side-brand"><div class="logo" id="logo2"></div><div><b>መዝሙር</b><small>Tewahedo Mezmur</small></div></div>
+  <nav>
+    <button class="nv" id="navS">♪ ሁሉም መዝሙሮች</button>
+    <button class="nv" id="navA">🎙 ዘማሪያን</button>
+    <button class="nv" id="navF">♥ ተወዳጆች</button>
+  </nav>
+  <div class="lbl" style="margin:16px 16px 6px">ምድቦች · Categories</div>
+  <div id="sideCats" class="sidecats"></div>
+</aside>
 <main id="home">
   <div class="hero">
     <button class="icb tbtn" id="themeBtn" aria-label="Switch to day mode"></button>
@@ -183,6 +225,7 @@ h1{line-height:1.55}
     </div>
   </div>
   <div class="quick" id="quick"></div>
+  <div id="topicsWrap"><div class="lbl">ርዕሶች · Topics</div><div class="chips" id="topics"></div></div>
   <div class="sticky">
   <div class="seg"><button id="tS">Songs</button><button id="tA">Artists</button></div>
   <div class="chips" id="cats"></div>
@@ -194,6 +237,11 @@ h1{line-height:1.55}
   </div>
   <div id="list"></div>
 </main>
+<aside class="lyrside">
+  <div class="lh"><b id="sTitle">Lyrics · ግጥም</b><small id="sArt"></small></div>
+  <div id="sideLyr" class="sidelyr"><span class="mu">Pick a mezmur to read its lyrics here.</span></div>
+</aside>
+</div>
 
 <div id="mini" role="button" tabindex="0" aria-label="Open player">
   <div class="art" id="mArt"></div>
@@ -207,10 +255,10 @@ h1{line-height:1.55}
   <div class="glow"></div>
   <div class="top">
     <button class="icb" id="close" aria-label="Close" data-i="chev"></button>
-    <div class="seg2"><button id="sC" class="on">Cover</button><button id="sL">Lyrics</button></div>
-    <span style="width:44px"></span>
+    <div class="seg2"><button id="sC" class="on">Cover</button><button id="sL">Lyrics</button><button id="sI">About</button></div>
+    <button class="icb" id="shareBtn" aria-label="Share this mezmur" data-i="share"></button>
   </div>
-  <div class="stage"><div class="art" id="cover"></div><div id="lyr"></div></div>
+  <div class="stage"><div class="art" id="cover"></div><div id="lyr"></div><div id="infoBox"></div></div>
   <div class="meta">
     <div><div id="ttl"></div><div id="art"></div></div>
     <button class="icb fav" id="favF" aria-label="Favorite" data-i="heart"></button>
@@ -225,6 +273,7 @@ h1{line-height:1.55}
     <button class="icb" id="next" aria-label="Next" data-i="next"></button>
     <button class="icb" id="repB" aria-label="Repeat" data-i="rep"></button>
   </div>
+  <div class="extra-ctl"><button class="pill2" id="speedBtn">Speed 1.0×</button><button class="pill2" id="sleepBtn">🌙 Sleep: Off</button></div>
 </section>
 
 <audio id="au" preload="metadata"></audio>
@@ -256,6 +305,7 @@ const I = {
   prev:'<svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6L18 18V6z"/></svg>',
   sun:'<svg class="st" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/></svg>',
   moon:'<svg class="st" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg>',
+  share:'<svg class="st" viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>',
   chev:'<svg class="st" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
   heart:'<svg class="st" viewBox="0 0 24 24"><path d="M12 20.5s-8-4.9-8-10.6C4 6.9 6 5 8.3 5c1.5 0 2.9.8 3.7 2 .8-1.2 2.2-2 3.7-2C18 5 20 6.9 20 9.9c0 5.7-8 10.6-8 10.6z"/></svg>',
   shuf:'<svg class="st" viewBox="0 0 24 24"><path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c1.5 0 2.6-.8 3.5-2M13.5 9c1-1.3 2-2 3.5-2h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>',
@@ -263,7 +313,7 @@ const I = {
 };
 const EMB = '<svg viewBox="0 0 24 24" fill="#E5B94C" fill-opacity=".85"><path d="M11 4h2v5h5v2h-5v9h-2v-9H6V9h5z"/><circle cx="12" cy="3" r="1.5"/><circle cx="12" cy="21" r="1.5"/><circle cx="4.5" cy="10" r="1.5"/><circle cx="19.5" cy="10" r="1.5"/></svg>';
 document.querySelectorAll('[data-i]').forEach(e => e.innerHTML = I[e.dataset.i]);
-$('logo').innerHTML = EMB;
+$('logo').innerHTML = EMB; $('logo2').innerHTML = EMB;
 function applyTheme(t){
   document.documentElement.setAttribute('data-theme', t);
   try { localStorage.setItem('theme', t); } catch(e){}
@@ -311,6 +361,33 @@ function chip(label, on, fn){ const b = document.createElement('button'); b.clas
 function toggleFav(i){ const k = String(SONGS[i].id); favs.has(k) ? favs.delete(k) : favs.add(k); try { localStorage.setItem('fav', JSON.stringify([...favs])); } catch(e){} renderList(); syncFav(); }
 function syncFav(){ $('favF').classList.toggle('on', cur >= 0 && favs.has(String(SONGS[cur].id))); }
 
+const APP_LINK = 'https://t.me/my_mezmur_12_bot/Mezmur';
+const TOPICS = ['ምስጋና','ጸሎት','ንስሐ','ማርያም','ሚካኤል','ገብርኤል','ጊዮርጊስ','ተክለሃይማኖት','ሆሳዕና','ትንሣኤ','ልደት','ጥምቀት','መስቀል','ጾም'];
+function renderSidebarCats(){
+  const box = $('sideCats'); box.innerHTML = '';
+  CATS.slice(1, -1).forEach(k => {
+    const b = document.createElement('button'); b.className = 'nv' + (cat === k && tab === 'songs' ? ' on' : '');
+    b.textContent = k; b.onclick = () => { tab = 'songs'; artist = null; cat = k; $('q').value = ''; renderList(); }; box.appendChild(b);
+  });
+}
+function renderTopics(show, q){
+  $('topicsWrap').style.display = show ? 'block' : 'none'; if (!show) return;
+  const c = $('topics'); c.innerHTML = '';
+  TOPICS.forEach(t => c.append(chip(t, q === t.toLowerCase(), () => { $('q').value = (q === t.toLowerCase() ? '' : t); renderList(); })));
+}
+function renderInfo(s){
+  const b = $('infoBox'); b.innerHTML = '';
+  [['ዘማሪ · Singer', s.artist], ['ምድብ · Category', s.category || '—'], ['ርዝመት · Length', s.dur ? fmt(s.dur) : '—'], ['የተለጠፈበት · Posted', s.date || '—'], ['ግጥም · Lyrics', s.lyrics ? 'Included' : 'Not in the original post']].forEach(([k, v]) => {
+    const d = document.createElement('div'); d.className = 'irow'; const a = document.createElement('small'); a.textContent = k; const c = document.createElement('b'); c.textContent = v; d.append(a, c); b.appendChild(d);
+  });
+  const btn = document.createElement('button'); btn.className = 'tgbtn'; btn.style.display = 'flex'; btn.textContent = 'Open original post in Telegram'; btn.onclick = () => openPost(s); b.appendChild(btn);
+}
+function shareSong(s){
+  const link = APP_LINK + '?startapp=' + s.id, text = s.title + ' — ' + s.artist;
+  if (tg && tg.openTelegramLink) { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text)); return; }
+  try { navigator.clipboard.writeText(link); $('shareBtn').textContent = '✓'; setTimeout(() => $('shareBtn').innerHTML = I.share, 1500); } catch(e){}
+}
+
 function renderQuick(show){
   const g = $('quick'); g.innerHTML = ''; g.style.display = show ? 'grid' : 'none'; if (!show) return;
   [['All','ሁሉም መዝሙሮች'],[CATS[1],CATS[1].replace(/^\S+\s/,'')],[CATS[2],CATS[2].replace(/^\S+\s/,'')],[FAV,'ተወዳጅ መዝሙሮች']].forEach(([k,label]) => {
@@ -328,6 +405,8 @@ function renderList(){
     const okCat = cat === 'All' || (cat === FAV ? favs.has(String(s.id)) : s.category === cat);
     return okCat && (!artist || s.artist === artist) && (!q || s._h.includes(q)); });
   const key = [tab, cat, artist, q].join('|'); if (key !== lastKey) { shown = 60; lastKey = key; }
+  $('navS').classList.toggle('on', tab === 'songs' && cat === 'All' && !artist); $('navA').classList.toggle('on', tab === 'artists'); $('navF').classList.toggle('on', tab === 'songs' && cat === FAV);
+  renderSidebarCats(); renderTopics(tab === 'songs' && !artist, q);
   const c = $('cats'); c.innerHTML = '';
   if (tab === 'songs') {
     if (artist) c.append(chip('✕ '+artist, true, () => { artist = null; renderList(); }));
@@ -373,8 +452,8 @@ function moreBtn(box, total){
   b.onclick = () => { shown += 60; renderList(); }; box.appendChild(b);
 }
 
-function renderLyrics(t){
-  const box = $('lyr'); box.innerHTML = ''; box.scrollTop = 0;
+function renderLyrics(t, box){
+  box = box || $('lyr'); box.innerHTML = ''; box.scrollTop = 0;
   (t || 'Lyrics coming soon.').split(/\n\s*\n/).forEach(block => {
     const p = document.createElement('div'); p.className = 'stz';
     block.split('\n').forEach(l => { if (!l.trim()) return; const d = document.createElement('div');
@@ -393,7 +472,8 @@ function load(i, play){
   $('mini').style.display = 'flex';
   $('mT').textContent = $('ttl').textContent = s.title;
   $('mA').textContent = $('art').textContent = s.artist;
-  renderLyrics(s.lyrics);
+  renderLyrics(s.lyrics); renderLyrics(s.lyrics, $('sideLyr')); $('sTitle').textContent = s.title; $('sArt').textContent = s.artist; renderInfo(s);
+  au.defaultPlaybackRate = SPEEDS[spIdx]; au.playbackRate = SPEEDS[spIdx];
   avatar($('mArt'), photoOf(i), () => paint($('mArt'), i, s.category)); avatar($('cover'), photoOf(i), () => paint($('cover'), i, s.category));
   $('full').style.setProperty('--c1', theme(s.category, i)[0]);
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: s.artist });
@@ -429,8 +509,9 @@ $('prev').onclick = () => au.currentTime > 4 ? au.currentTime = 0 : step(-1);
 $('mini').onclick = () => $('full').classList.add('open');
 $('mini').onkeydown = e => { if (e.key === 'Enter') $('full').classList.add('open'); };
 $('close').onclick = () => $('full').classList.remove('open');
-function setLy(on){ $('full').classList.toggle('ly', on); $('sL').classList.toggle('on', on); $('sC').classList.toggle('on', !on); }
-$('sC').onclick = () => setLy(false); $('sL').onclick = () => setLy(true);
+function setView(m){ const f = $('full'); f.classList.toggle('ly', m === 'ly'); f.classList.toggle('inf', m === 'inf'); $('sC').classList.toggle('on', m === 'cov'); $('sL').classList.toggle('on', m === 'ly'); $('sI').classList.toggle('on', m === 'inf'); }
+function setLy(on){ setView(on ? 'ly' : 'cov'); }
+$('sC').onclick = () => setView('cov'); $('sL').onclick = () => setView('ly'); $('sI').onclick = () => setView('inf');
 $('tgBtn').onclick = () => { if (cur >= 0) openPost(SONGS[cur]); };
 $('favF').onclick = () => { if (cur >= 0) toggleFav(cur); };
 $('shufB').onclick = () => { shuffle = !shuffle; $('shufB').classList.toggle('on', shuffle); $('shuf').classList.toggle('on', shuffle); };
@@ -441,6 +522,22 @@ $('tS').onclick = () => { tab = 'songs'; renderList(); };
 $('tA').onclick = () => { tab = 'artists'; artist = null; renderList(); };
 $('q').oninput = renderList;
 $('clr').onclick = () => { $('q').value = ''; renderList(); $('q').focus(); };
+
+$('navS').onclick = () => { tab = 'songs'; artist = null; cat = 'All'; $('q').value = ''; renderList(); };
+$('navA').onclick = () => { tab = 'artists'; artist = null; renderList(); };
+$('navF').onclick = () => { tab = 'songs'; artist = null; cat = FAV; $('q').value = ''; renderList(); };
+$('shareBtn').onclick = () => { if (cur >= 0) shareSong(SONGS[cur]); };
+
+/* Sleep timer and playback speed (a slower speed helps when learning the words) */
+let sleepMins = 0, sleepHandle = null;
+$('sleepBtn').onclick = () => {
+  sleepMins = [0, 15, 30, 45][([0, 15, 30, 45].indexOf(sleepMins) + 1) % 4];
+  $('sleepBtn').textContent = sleepMins ? '🌙 Sleep: ' + sleepMins + ' min' : '🌙 Sleep: Off'; $('sleepBtn').classList.toggle('on', !!sleepMins);
+  if (sleepHandle) clearTimeout(sleepHandle);
+  if (sleepMins) sleepHandle = setTimeout(() => { au.pause(); sleepMins = 0; $('sleepBtn').textContent = '🌙 Sleep: Off'; $('sleepBtn').classList.remove('on'); }, sleepMins * 60000);
+};
+const SPEEDS = [1, 0.85, 1.15, 1.25]; let spIdx = 0;
+$('speedBtn').onclick = () => { spIdx = (spIdx + 1) % SPEEDS.length; au.defaultPlaybackRate = SPEEDS[spIdx]; au.playbackRate = SPEEDS[spIdx]; $('speedBtn').textContent = 'Speed ' + SPEEDS[spIdx] + '×'; $('speedBtn').classList.toggle('on', spIdx !== 0); };
 
 async function init(){
   $('list').innerHTML = '<div class="empty">Loading mezmur…</div>';
