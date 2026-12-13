@@ -162,6 +162,9 @@ h1{line-height:1.55}
 [data-theme="day"] .glow{opacity:.4}
 [data-theme="day"] #mini{box-shadow:0 8px 24px #4a2a1a33}
 [data-theme="day"] .ctl .big{box-shadow:0 0 24px #B8861B55}
+.more{display:block;margin:16px auto;padding:10px 22px;border-color:#E6B84C66;color:var(--gold2);font-weight:600}
+.tgbtn{align-items:center;justify-content:center;height:48px;margin-top:12px;border-radius:999px;background:linear-gradient(145deg,var(--gold2),var(--gold));color:var(--ink);font-weight:700}
+#full.noaudio #seek,#full.noaudio .tm{display:none}
 </style>
 </head>
 <body>
@@ -212,6 +215,7 @@ h1{line-height:1.55}
     <div><div id="ttl"></div><div id="art"></div></div>
     <button class="icb fav" id="favF" aria-label="Favorite" data-i="heart"></button>
   </div>
+  <button class="tgbtn" id="tgBtn" style="display:none">Listen on Telegram</button>
   <input id="seek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek">
   <div class="tm"><span id="cur">0:00</span><span id="rem">-0:00</span></div>
   <div class="ctl">
@@ -226,103 +230,10 @@ h1{line-height:1.55}
 <audio id="au" preload="metadata"></audio>
 
 <script>
-const SONGS = [
-  { title:"እግዚአብሔር ስራው ድንቅ ነው", artist:"ቀሲስ እንዳልካቸው ዳኘው", category:"🌦 ወቅታዊ መዝሙራት", audio:"audio/song1.mp3", lyrics:`እግዚአብሔር ስራው ድንቅ ነው
-ለእኔ ያደረገው ብዙ ነው
-እግዚአብሔር ስራው ድንቅ ነው
-ለእኔ ያረገልኝ ብዙ ነው
-
-እረዳት እርሱ ነው ከሰማያት
-እግዚአብሔር ጠባቂ የኔን ሕይወት
-ብርሃኑን በፊቴ የሚያበራ
-አምላኬ ድንቅ ነው የእርሱ ስራ
-     አዝ= = = = =
-በመንገዴ ሁሉ የሚመራኝ
-ስነሳ ስወድቅም የሚያስበኝ
-ማንም አልመጣልኝ ከወገኔ
-ከሁሉም ይበልጣል እርሱ ለኔ
-     አዝ= = = = =
-የእዳዬን ደብዳቤ ውድቅ አድርጎ
-ሕይወቴን መራልኝ ወደ በጎ
-ኧረ እንደእግዚአብሔር ማን ይሆናል
-እሱን ለሚፈሩት ይታመናል
-     አዝ= = = = =
-እንድ ቀን አስቤ ተጨንቄ
-ለመኖር አልቻልኩም ተተንቅቄ
-ሁሉን ነገር ለእርሱ ትቸዋለሁ
-በምሕረቱ ጥላ እኖራለሁ` },
-  { title:"አልጠግብም ባመሰግንህ", artist:"ዲያቆን አቤል መክብብ", category:"🌦 ወቅታዊ መዝሙራት", audio:"audio/song2.mp3", lyrics:`አልጠግብም ባመሰግንህ ለኔ ያረከው ብዙ ነው(፪)
-ምሕረትህን አይቻለው ማዳንህን ቀምሻለው(፪)
-
-መላዕክቱ ቆመው በመንበሩ ዙሪያ
-ይዘምሩልሃል ብለው ሃሌ ሉያ
-መዝሙር ኃይላቸው ነው ምግባቸው ምስጋና
-በእነርሱ ላይ አንተ ሰልጥነሃልና
-       አዝ= = = = =
-ምሕረትህን አይቼ እንዳላየ ስኖር
-ጠዋት አመስግኜ ማታ ላይ ሳማርር
-ባህሩ ተከፍሎ በደረቅ ካለፍኩኝ
-በእያሪኮ ቅጥር እንድታመን እርዳኝ
-       አዝ= = = = =
-ጉልበቴ አንተ ነህ ማሸነፊያ ቀስቴ
-ማዳንህን አይቶ አፈረ ጠላቴ
-በዮርዳኖስ ማዶ በክፋት ሲያወሩ
-ባህሩን ስትከፍለው አይተው ተሸበሩ
-       አዝ= = = = =
-ከንፈሮቼን ክፈት ላውራው ምስጋናህን
-ሳላቋርጥ ላውጅ የማዳን ሥራህን
-የመስቀሉን ነገር የፍቅርህን ዋጋ
-ለፍጥረት ልመስክር በሰጠኸኝ ጸጋ
-       አዝ= = = = =
-ቀኝህና ክንድህ ምሕረትህ ባይረዳኝ
-ጥበብና ኃይሌ ዛሬን መች አሳየኝ
-እንዳመሰግንህ አግዘኝ አባቴ
-በቤትህ መኖር ነው ዘላለም መሻቴ` },
-  { title:"ተክለሃይማኖት ጻድቅ", artist:"ዲያቆን ሱፍቃድ አንዳርጋቸው", category:"👑 የቅዱሳን መዝሙራት", audio:"audio/song3.mp3", lyrics:`ተክለሃይማኖት ጻድቅ
-ስምህ ያድናል ከመውደቅ
-ቅኔ ልቀኝልህ ልዘምር በደስታ
-አይቻለሁ በአንተ ችግሬ ሲፈታ (፪)
-
-ስጋዬ ታሞብኝ ተጨንቃ ሕይወቴ
-በስምህ ታመንኩኝ ተክለ አብ አባቴ
-ከቤቴ ሳልወጣ ገዳምክን ሳስበው
-መከራው አልፎልኝ በአይኔ አይቻለሁ
-
-ኢትዮጵያዊው ጻድቅ ተክለሃይማኖት
-አገሬ ትፈወስ ይታሰር አጋንንት
-
-ስፍገመገም ልወድቅ በዝቶ ፈተናዬ
-ደገፍከኝ አባቴ መተህ መመኪያዬ
-ተስፋዬ ተሟጦ አይኔን እንባ ሞልቶ
-ጸበልህ ሲነካኝ አገኘሁኝ ድህነት
-
-ኢትዮጵያዊው ጻድቅ ተክለሃይማኖት
-ሀገሬ ትፈወስ ይታሰር አጋንንት
-
-በተስፋ ሞልተኸኝ ስመጣ ከደጅህ
-የበዛው ሕመሜ ሸፈንከው በጽድቅህ
-ሞኝ ነው ይሉኛል ሳያውቁ አባቴ
-መሰከርኩ ልጅህ በርትቶ ጉልበቴ
-
-ኢትዮጵያዊው ጻድቅ ተክለሃይማኖት
-ሀገሬ ትፈወስ ይታሰር አጋንንት
-
-ከችግር ከሐዘን ያመነህ ይወጣል
-አይኑ ተከፍቶለት አብርቶ ይታያል
-በሰው እጅ የመጣ ነበር ይሆን እና
-ድኖ ይመለሳል በጽድቅህ ገናና
-
-ኢትዮጵያዊው ጻድቅ ተክለሃይማኖት
-ሀገሬ ትፈወስ ይታሰር አጋንንት
-
-የደብረ አስቦቱ የኢቲሳው አባት
-መሰከረች ዛሬ ጽላልሽ በእውነት
-ክንፍን የተሸለምክ የምሕረት አባት
-ዳቢሎስ አፈረ ስትታይ በዳሞት
-
-ኢትዮጵያዊው ጻድቅ ተክለሃይማኖት
-ሀገሬ ትፈወስ ይታሰር አጋንንት` }
-];
+/* The song list is loaded from songs.json (made from your channel export with convert.py). */
+const DATA_V = 1;               // change this number when you upload a new songs.json
+const UNK = 'ያልታወቀ ዘማሪ';
+let SONGS = [], ARTISTS = [], ACOUNT = {}, CHANNEL = '';
 
 /* SINGER PHOTOS (optional): upload photos to a "singers" folder on GitHub, then add one line per singer.
    You can also add singerPhoto:"singers/name.jpg" directly inside a song above.
@@ -363,7 +274,6 @@ function applyTheme(t){
 }
 $('themeBtn').onclick = () => applyTheme(document.documentElement.getAttribute('data-theme') === 'day' ? 'night' : 'day');
 applyTheme(document.documentElement.getAttribute('data-theme') || 'night');
-$('stT').textContent = SONGS.length + ' mezmur'; $('stA').textContent = new Set(SONGS.map(x => x.artist)).size + ' singers';
 
 const pal = [['#6B1622','#240810'],['#7a5a12','#241a05'],['#1f4e5f','#0a1d24'],['#3d2a5c','#150e22'],['#1e4d3a','#0a1d15']];
 const HOLD = '<svg viewBox="0 0 24 24" fill="none" stroke="#F3CE6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
@@ -391,15 +301,15 @@ function avatar(el, url, fallback){
 
 const FAV = '♥ Favorites';
 const CATS = ['All','👏 የቸብቸቦ መዝሙራት','🎻 የበገና መዝሙራት','👑 የቅዱሳን መዝሙራት','⛪️ የንግስ መዝሙራት','💍 የሠርግ መዝሙራት','🌦 ወቅታዊ መዝሙራት', FAV];
-const ARTISTS = [...new Set(SONGS.map(s => s.artist))];
+let shown = 60, lastKey = '';
 let tab = 'songs', cat = 'All', artist = null, cur = -1, shuffle = false, repeat = false, view = [];
 let favs = new Set();
 try { favs = new Set(JSON.parse(localStorage.getItem('fav') || '[]')); } catch(e){}
 
 function fmt(s){ if(!isFinite(s)) return '0:00'; s = Math.floor(s); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
 function chip(label, on, fn){ const b = document.createElement('button'); b.className = 'chip'+(on?' on':''); b.textContent = label; b.onclick = fn; return b; }
-function toggleFav(i){ const k = SONGS[i].audio; favs.has(k) ? favs.delete(k) : favs.add(k); try { localStorage.setItem('fav', JSON.stringify([...favs])); } catch(e){} renderList(); syncFav(); }
-function syncFav(){ $('favF').classList.toggle('on', cur >= 0 && favs.has(SONGS[cur].audio)); }
+function toggleFav(i){ const k = String(SONGS[i].id); favs.has(k) ? favs.delete(k) : favs.add(k); try { localStorage.setItem('fav', JSON.stringify([...favs])); } catch(e){} renderList(); syncFav(); }
+function syncFav(){ $('favF').classList.toggle('on', cur >= 0 && favs.has(String(SONGS[cur].id))); }
 
 function renderQuick(show){
   const g = $('quick'); g.innerHTML = ''; g.style.display = show ? 'grid' : 'none'; if (!show) return;
@@ -415,8 +325,9 @@ function renderList(){
   $('clr').classList.toggle('show', !!q);
   $('tS').classList.toggle('on', tab === 'songs'); $('tA').classList.toggle('on', tab === 'artists');
   view = SONGS.map((s,i) => i).filter(i => { const s = SONGS[i];
-    const okCat = cat === 'All' || (cat === FAV ? favs.has(s.audio) : s.category === cat);
-    return okCat && (!artist || s.artist === artist) && (!q || (s.title+' '+s.artist+' '+(s.category||'')).toLowerCase().includes(q)); });
+    const okCat = cat === 'All' || (cat === FAV ? favs.has(String(s.id)) : s.category === cat);
+    return okCat && (!artist || s.artist === artist) && (!q || s._h.includes(q)); });
+  const key = [tab, cat, artist, q].join('|'); if (key !== lastKey) { shown = 60; lastKey = key; }
   const c = $('cats'); c.innerHTML = '';
   if (tab === 'songs') {
     if (artist) c.append(chip('✕ '+artist, true, () => { artist = null; renderList(); }));
@@ -427,10 +338,10 @@ function renderList(){
   $('count').textContent = view.length + (view.length === 1 ? ' mezmur' : ' mezmur');
   const box = $('list'); box.innerHTML = '';
   if (tab === 'artists') {
-    const names = ARTISTS.filter(a => !q || a.toLowerCase().includes(q));
+    const all = ARTISTS.filter(a => !q || a.toLowerCase().includes(q)); const names = all.slice(0, shown);
     if (!names.length) { box.innerHTML = '<div class="empty">No singers found. Try another word.</div>'; return; }
     names.forEach(a => {
-      const n = SONGS.filter(s => s.artist === a).length;
+      const n = ACOUNT[a];
       const r = document.createElement('div'); r.className = 'row';
       r.innerHTML = '<button class="main"><div class="art round"></div><div class="t"><b></b><small></small></div></button>';
       const av = r.querySelector('.art'); avatar(av, artistPhoto(a), () => paint(av, ARTISTS.indexOf(a)));
@@ -439,20 +350,27 @@ function renderList(){
       r.querySelector('.main').onclick = () => { artist = a; tab = 'songs'; cat = 'All'; $('q').value = ''; renderList(); };
       box.appendChild(r);
     });
+    moreBtn(box, all.length);
     return;
   }
   if (!view.length) { box.innerHTML = '<div class="empty">' + (cat === FAV ? 'Tap the heart on a mezmur to save it here.' : (!q && !artist && cat !== 'All' ? 'No mezmur in this category yet.' : 'No mezmur found. Try another word.')) + '</div>'; return; }
-  view.forEach(i => {
+  view.slice(0, shown).forEach(i => {
     const r = document.createElement('div'); r.className = 'row' + (i === cur ? ' on' : '');
     r.innerHTML = '<button class="main"><div class="art"></div><div class="t"><b></b><small></small></div><span class="eq"><i></i><i></i><i></i></span></button><button class="icb fav" aria-label="Favorite"></button>';
     const av = r.querySelector('.art'); avatar(av, photoOf(i), () => paint(av, i, SONGS[i].category));
     r.querySelector('b').textContent = SONGS[i].title;
-    r.querySelector('small').textContent = SONGS[i].artist + (SONGS[i].category ? '  ' + SONGS[i].category.split(' ')[0] : '');
-    const f = r.querySelector('.fav'); f.innerHTML = I.heart; f.classList.toggle('on', favs.has(SONGS[i].audio));
+    r.querySelector('small').textContent = SONGS[i].artist + (SONGS[i].category ? '  ' + SONGS[i].category.split(' ')[0] : '') + (SONGS[i].dur ? '  ' + fmt(SONGS[i].dur) : '');
+    const f = r.querySelector('.fav'); f.innerHTML = I.heart; f.classList.toggle('on', favs.has(String(SONGS[i].id)));
     f.onclick = () => toggleFav(i);
     r.querySelector('.main').onclick = () => load(i, true);
     box.appendChild(r);
   });
+  moreBtn(box, view.length);
+}
+function moreBtn(box, total){
+  if (total <= shown) return;
+  const b = document.createElement('button'); b.className = 'chip more'; b.textContent = 'Show more (' + (total - shown) + ' left)';
+  b.onclick = () => { shown += 60; renderList(); }; box.appendChild(b);
 }
 
 function renderLyrics(t){
@@ -466,9 +384,12 @@ function renderLyrics(t){
   });
 }
 
+function postUrl(s){ return 'https://t.me/' + CHANNEL + '/' + s.id; }
+function openPost(s){ const u = postUrl(s); if (tg && tg.openTelegramLink) tg.openTelegramLink(u); else window.open(u, '_blank'); }
 function load(i, play){
   cur = i; const s = SONGS[i];
-  au.src = s.audio;
+  if (s.audio) au.src = s.audio; else { au.pause(); au.removeAttribute('src'); au.load(); }
+  $('full').classList.toggle('noaudio', !s.audio); $('tgBtn').style.display = s.audio ? 'none' : 'flex';
   $('mini').style.display = 'flex';
   $('mT').textContent = $('ttl').textContent = s.title;
   $('mA').textContent = $('art').textContent = s.artist;
@@ -477,7 +398,7 @@ function load(i, play){
   $('full').style.setProperty('--c1', theme(s.category, i)[0]);
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: s.artist });
   renderList(); syncFav();
-  if (play) au.play().catch(() => {});
+  if (play) { if (s.audio) au.play().catch(() => {}); else { $('full').classList.add('open'); setLy(!!s.lyrics); } }
 }
 function step(d){
   if (!view.length) return;
@@ -486,13 +407,13 @@ function step(d){
   else { const p = view.indexOf(cur); n = p < 0 ? view[0] : view[(p + d + view.length) % view.length]; }
   load(n, true);
 }
-function toggle(){ if (cur < 0) return load(view[0] ?? 0, true); au.paused ? au.play().catch(() => {}) : au.pause(); }
+function toggle(){ if (cur < 0) return load(view[0] ?? 0, true); if (!SONGS[cur].audio) return openPost(SONGS[cur]); au.paused ? au.play().catch(() => {}) : au.pause(); }
 function sync(){ const h = au.paused ? I.play : I.pause; $('play').innerHTML = h; $('mPlay').innerHTML = h; document.body.classList.toggle('playing', !au.paused); }
 
 au.onplay = au.onpause = sync;
 au.onended = () => repeat ? (au.currentTime = 0, au.play()) : step(1);
 au.onloadedmetadata = () => $('rem').textContent = '-' + fmt(au.duration);
-au.onerror = () => { $('mA').textContent = 'Audio not found. Check the file link.'; };
+au.onerror = () => { if (cur < 0 || !SONGS[cur].audio) return; $('mA').textContent = 'Audio not found. Check the file link.'; };
 au.ontimeupdate = () => {
   const p = au.duration ? au.currentTime / au.duration * 100 : 0;
   $('mBar').style.width = p + '%'; $('seek').value = p; $('seek').style.setProperty('--p', p + '%');
@@ -510,6 +431,7 @@ $('mini').onkeydown = e => { if (e.key === 'Enter') $('full').classList.add('ope
 $('close').onclick = () => $('full').classList.remove('open');
 function setLy(on){ $('full').classList.toggle('ly', on); $('sL').classList.toggle('on', on); $('sC').classList.toggle('on', !on); }
 $('sC').onclick = () => setLy(false); $('sL').onclick = () => setLy(true);
+$('tgBtn').onclick = () => { if (cur >= 0) openPost(SONGS[cur]); };
 $('favF').onclick = () => { if (cur >= 0) toggleFav(cur); };
 $('shufB').onclick = () => { shuffle = !shuffle; $('shufB').classList.toggle('on', shuffle); $('shuf').classList.toggle('on', shuffle); };
 $('repB').onclick = () => { repeat = !repeat; $('repB').classList.toggle('on', repeat); };
@@ -520,10 +442,21 @@ $('tA').onclick = () => { tab = 'artists'; artist = null; renderList(); };
 $('q').oninput = renderList;
 $('clr').onclick = () => { $('q').value = ''; renderList(); $('q').focus(); };
 
-// Open one song from a channel link: t.me/yourbot/app?startapp=2 (2 = song number, counting from 1)
-const sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
-renderList(); sync();
-if (sp && SONGS[parseInt(sp, 10) - 1]) { load(parseInt(sp, 10) - 1, false); $('full').classList.add('open'); }
+async function init(){
+  $('list').innerHTML = '<div class="empty">Loading mezmur…</div>';
+  try { const r = await fetch('songs.json?v=' + DATA_V); const d = await r.json(); CHANNEL = d.channel; SONGS = d.songs; }
+  catch(e) { $('list').innerHTML = '<div class="empty">Could not load the song list. Check that songs.json is uploaded next to index.html.</div>'; return; }
+  SONGS.forEach(x => { x._h = (x.title + ' ' + x.artist + ' ' + (x.category || '') + ' ' + (x.lyrics || '')).toLowerCase(); ACOUNT[x.artist] = (ACOUNT[x.artist] || 0) + 1; });
+  ARTISTS = Object.keys(ACOUNT).sort((a, b) => ((a === UNK) - (b === UNK)) || ACOUNT[b] - ACOUNT[a]);
+  $('stT').textContent = SONGS.length + ' mezmur'; $('stA').textContent = (ARTISTS.length - (ACOUNT[UNK] ? 1 : 0)) + ' singers';
+  renderList(); sync();
+  // Open one song from a channel link: t.me/yourbot/app?startapp=22890  (22890 = the song's post number in your channel)
+  const sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
+  let k = sp ? SONGS.findIndex(x => String(x.id) === sp) : -1;
+  if (k < 0 && sp && /^\d{1,3}$/.test(sp) && SONGS[parseInt(sp, 10) - 1]) k = parseInt(sp, 10) - 1;
+  if (k >= 0) { load(k, false); $('full').classList.add('open'); if (SONGS[k].lyrics) setLy(true); }
+}
+init();
 </script>
 </body>
 </html>
