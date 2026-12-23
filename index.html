@@ -313,7 +313,7 @@ h1{line-height:1.55}
 /* The song list is loaded from songs.json (made from your channel export with convert.py). */
 const DATA_V = 1;               // change this number when you upload a new songs.json
 const UNK = 'ያልታወቀ ዘማሪ';
-const STREAM = '';   // paste your streaming address here, for example 'https://mezmur-stream.yourname.workers.dev'
+const STREAM = 'https://mezmur-stream.mikotefera2.workers.dev';   // paste your streaming address here, for example 'https://mezmur-stream.yourname.workers.dev'
 function srcOf(s){ return s.audio || ((STREAM && !s._bad) ? STREAM + '/a/' + s.id : ''); }
 let SONGS = [], ARTISTS = [], ACOUNT = {}, CHANNEL = '';
 
