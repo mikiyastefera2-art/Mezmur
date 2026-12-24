@@ -336,7 +336,7 @@ const SINGER_PHOTOS = {
 };
 
 const tg = window.Telegram && Telegram.WebApp;
-if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
+if (tg) { try { tg.ready(); tg.expand(); if (tg.requestFullscreen) tg.requestFullscreen(); } catch(e){} }
 
 const $ = id => document.getElementById(id);
 const au = $('au');
@@ -673,7 +673,23 @@ async function init(){
 }
 init();
 </script>
-<!-- 7-home design. Paste this whole block just before </body> in index.html -->
+<!-- 7-home design. Paste this whole block just before 
+<script>
+(function(){
+  const tg = window.Telegram && window.Telegram.WebApp;
+  function syncVh(){
+    const h = (tg && tg.viewportStableHeight) || window.innerHeight;
+    document.documentElement.style.setProperty('--tg-vh', h + 'px');
+  }
+  if (tg) {
+    try { tg.ready(); tg.expand(); } catch(e){}
+    try { tg.onEvent('viewportChanged', syncVh); } catch(e){}
+  }
+  window.addEventListener('resize', syncVh);
+  syncVh();
+})();
+</script>
+</body> in index.html -->
 <style>
 html[data-theme="night"]{--bg:#121011;--s1:#1A1718;--s2:#1E1A1C;--gold:#E8A0B2;--gold2:#E8A0B2;--cr:#6D1A36;--cr2:#3F1022;--ink:#2A0713}
 html[data-theme="day"]{--gold:#7A1F38;--gold2:#7A1F38;--s2:#F4F1F2;--cr:#6D1A36}
@@ -776,6 +792,22 @@ html[data-theme] #home{padding-bottom:calc(154px + env(safe-area-inset-bottom,0p
     const bar = document.querySelector('#cBar i'); if (bar && box.querySelector('#cont b').textContent === SONGS[cur].title) bar.style.width = last.p * 100 + '%';
     if (Date.now() - saved > 3000) { saved = Date.now(); save(); }
   });
+})();
+</script>
+
+<script>
+(function(){
+  const tg = window.Telegram && window.Telegram.WebApp;
+  function syncVh(){
+    const h = (tg && tg.viewportStableHeight) || window.innerHeight;
+    document.documentElement.style.setProperty('--tg-vh', h + 'px');
+  }
+  if (tg) {
+    try { tg.ready(); tg.expand(); } catch(e){}
+    try { tg.onEvent('viewportChanged', syncVh); } catch(e){}
+  }
+  window.addEventListener('resize', syncVh);
+  syncVh();
 })();
 </script>
 </body>
