@@ -170,7 +170,6 @@ h1{line-height:1.55}
 .side,.lyrside{display:none}
 #home{height:auto;min-height:0}
 .lbl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:2px 4px 6px}
-#topicsWrap{margin-bottom:6px}
 .mu{color:var(--mu)}
 .side-brand{display:flex;align-items:center;gap:10px;padding:16px;border-bottom:1px solid var(--line)}
 .side-brand b{display:block;font-size:18px;line-height:1.4}.side-brand small{color:var(--mu);font-size:12px}
@@ -263,7 +262,6 @@ h1{line-height:1.55}
     <div class="tilet"></div>
   </div>
   <div class="quick" id="quick"></div>
-  <div id="topicsWrap"><div class="lbl">ርዕሶች · Topics</div><div class="chips" id="topics"></div></div>
   <div class="tilet thin"></div>
   <div class="sticky">
     <div class="seg"><button id="tS">Songs</button><button id="tA">Artists</button></div>
@@ -272,6 +270,7 @@ h1{line-height:1.55}
   <div class="actions" id="actions">
     <button class="icb" id="shuf" aria-label="Shuffle" data-i="shuf"></button>
     <span id="count"></span>
+    <button class="pill2" id="plOpen">Playlists</button>
     <button class="playbtn" id="playAll" aria-label="Play all" data-i="play"></button>
   </div>
   <div id="list"></div>
@@ -312,7 +311,7 @@ h1{line-height:1.55}
     <button class="icb" id="next" aria-label="Next" data-i="next"></button>
     <button class="icb" id="repB" aria-label="Repeat" data-i="rep"></button>
   </div>
-  <div class="extra-ctl"><button class="pill2" id="speedBtn">Speed 1.0×</button><button class="pill2" id="sleepBtn">🌙 Sleep: Off</button></div>
+  <div class="extra-ctl"><button class="pill2" id="plAdd">＋ Playlist</button><button class="pill2" id="speedBtn">Speed 1.0×</button><button class="pill2" id="sleepBtn">🌙 Sleep: Off</button></div>
 </section>
 
 <audio id="au" preload="metadata"></audio>
@@ -379,7 +378,7 @@ const TH = [
   ['#1f4a5c','#0a1b24',HOLD+'<path d="M12 3l2.3 6.2 6.7.4-5.2 4.2 1.8 6.4-5.6-3.9-5.6 3.9 1.8-6.4L3 9.6l6.7-.4z"/></svg>'],
   ['#7A1826','#2a0a10','<svg viewBox="0 0 24 24" fill="#F3CE6B"><path d="M12 20.5s-8-4.9-8-10.6C4 6.9 6 5 8.3 5c1.5 0 2.9.8 3.7 2 .8-1.2 2.2-2 3.7-2C18 5 20 6.9 20 9.9c0 5.7-8 10.6-8 10.6z"/></svg>']
 ];
-function theme(cat, i){ const k = CATS.indexOf(cat); return k >= 0 ? TH[k] : [pal[i % pal.length][0], pal[i % pal.length][1], EMB]; }
+function theme(cat, i){ const k = CATS.indexOf(cat); return k >= 0 && k < 7 ? TH[k] : [pal[i % pal.length][0], pal[i % pal.length][1], EMB]; }
 function paint(el, i, cat){ const t = theme(cat, i); el.style.background = 'linear-gradient(145deg,'+t[0]+','+t[1]+')'; el.innerHTML = t[2]; }
 function photoOf(i){ const x = SONGS[i]; return x.singerPhoto || SINGER_PHOTOS[x.artist] || ''; }
 function artistPhoto(a){ const x = SONGS.find(z => z.artist === a && z.singerPhoto); return SINGER_PHOTOS[a] || (x ? x.singerPhoto : ''); }
@@ -387,7 +386,7 @@ function avatar(el, url, fallback){
   el.classList.remove('photo'); el._u = url; fallback();
   if (!url) return;
   const im = new Image(); im.alt = ''; im.decoding = 'async';
-  im.onload = () => { if (el._u !== url) return; el.innerHTML = ''; el.style.background = 'none'; el.classList.add('photo'); el.appendChild(im); };
+  im.onload = () => { if (el._u !== url) return; el.innerHTML = ''; el.style.background = 'none'; el.classList.add('photo'); el.style.setProperty('--ph', 'url(' + JSON.stringify(url) + ')'); el.appendChild(im); };
   im.src = url;
 }
 
@@ -404,18 +403,12 @@ function toggleFav(i){ const k = String(SONGS[i].id); favs.has(k) ? favs.delete(
 function syncFav(){ $('favF').classList.toggle('on', cur >= 0 && favs.has(String(SONGS[cur].id))); }
 
 const APP_LINK = 'https://t.me/my_mezmur_12_bot/Mezmur';
-const TOPICS = ['ምስጋና','ጸሎት','ንስሐ','ማርያም','ሚካኤል','ገብርኤል','ጊዮርጊስ','ተክለሃይማኖት','ሆሳዕና','ትንሣኤ','ልደት','ጥምቀት','መስቀል','ጾም'];
 function renderSidebarCats(){
   const box = $('sideCats'); box.innerHTML = '';
   CATS.slice(1, -1).forEach(k => {
     const b = document.createElement('button'); b.className = 'nv' + (cat === k && tab === 'songs' ? ' on' : '');
     b.textContent = k; b.onclick = () => { tab = 'songs'; artist = null; cat = k; $('q').value = ''; renderList(); }; box.appendChild(b);
   });
-}
-function renderTopics(show, q){
-  $('topicsWrap').style.display = show ? 'block' : 'none'; if (!show) return;
-  const c = $('topics'); c.innerHTML = '';
-  TOPICS.forEach(t => c.append(chip(t, q === t.toLowerCase(), () => { $('q').value = (q === t.toLowerCase() ? '' : t); renderList(); })));
 }
 function renderInfo(s){
   const b = $('infoBox'); b.innerHTML = '';
@@ -426,11 +419,12 @@ function renderInfo(s){
   if (ADMIN) b.appendChild(adminForm(s));
 }
 function adminFetch(path, opt){ opt = opt || {}; opt.headers = Object.assign({ 'X-Init-Data': tg.initData }, opt.headers || {}); return fetch(STREAM + path, opt); }
-function squareJpeg(file, size){
+function fitJpeg(file, max){
   return new Promise((res, rej) => {
     const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = size; const m = Math.min(img.width, img.height);
-      c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, size, size); URL.revokeObjectURL(url); c.toBlob(bl => bl ? res(bl) : rej(), 'image/jpeg', 0.82); };
+    img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(bl => bl ? res(bl) : rej(), 'image/jpeg', 0.82); };
     img.onerror = rej; img.src = url;
   });
 }
@@ -462,7 +456,7 @@ function adminForm(s){
     if (s.artist === UNK) { q('aMsg').textContent = 'Set the singer name first, then add the photo.'; return; }
     q('aMsg').textContent = 'Uploading photo…';
     try {
-      const blob = await squareJpeg(file, 320);
+      const blob = await fitJpeg(file, 800);
       const r = await adminFetch('/admin/photo?artist=' + encodeURIComponent(s.artist), { method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
       const d = await r.json(); if (!r.ok || !d.ok) throw new Error('photo');
       SINGER_PHOTOS[s.artist] = STREAM + '/photo/' + d.key;
@@ -496,7 +490,7 @@ function renderList(){
     return okCat && (!artist || s.artist === artist) && (!q || s._h.includes(q)); });
   const key = [tab, cat, artist, q].join('|'); if (key !== lastKey) { shown = 60; lastKey = key; }
   $('navS').classList.toggle('on', tab === 'songs' && cat === 'All' && !artist); $('navA').classList.toggle('on', tab === 'artists'); $('navF').classList.toggle('on', tab === 'songs' && cat === FAV);
-  renderSidebarCats(); renderTopics(tab === 'songs' && !artist, q);
+  renderSidebarCats();
   const c = $('cats'); c.innerHTML = '';
   if (tab === 'songs') {
     if (artist) c.append(chip('✕ '+artist, true, () => { artist = null; renderList(); }));
@@ -525,7 +519,8 @@ function renderList(){
   if (!view.length) { box.innerHTML = '<div class="empty">' + (cat === FAV ? 'Tap the heart on a mezmur to save it here.' : (!q && !artist && cat !== 'All' ? 'No mezmur in this category yet.' : 'No mezmur found. Try another word.')) + '</div>'; return; }
   view.slice(0, shown).forEach(i => {
     const r = document.createElement('div'); r.className = 'row' + (i === cur ? ' on' : '');
-    r.innerHTML = '<button class="main"><div class="art"></div><div class="t"><b></b><small></small></div><span class="eq"><i></i><i></i><i></i></span></button><button class="icb fav" aria-label="Favorite"></button>';
+    r.innerHTML = '<button class="main"><div class="art"></div><div class="t"><b></b><small></small></div><span class="eq"><i></i><i></i><i></i></span></button><button class="icb fav" aria-label="Favorite"></button><button class="icb add" aria-label="Add to playlist">＋</button>';
+    r.querySelector('.add').onclick = () => openSheet(String(SONGS[i].id));
     const av = r.querySelector('.art'); avatar(av, photoOf(i), () => paint(av, i, SONGS[i].category));
     r.querySelector('b').textContent = SONGS[i].title;
     r.querySelector('small').textContent = SONGS[i].artist + (SONGS[i].category ? '  ' + SONGS[i].category.split(' ')[0] : '') + (SONGS[i].dur ? '  ' + fmt(SONGS[i].dur) : '') + (SONGS[i].hidden ? '  🚫' : '');
@@ -572,10 +567,13 @@ function load(i, play){
   if (play) { if (src) au.play().catch(() => {}); else { $('full').classList.add('open'); setLy(!!s.lyrics); } }
 }
 function step(d){
-  if (!view.length) return;
+  let view_ = view;
+  if (queue && queue.includes(String(SONGS[cur]?.id))) view_ = queue.map(id => SONGS.findIndex(x => String(x.id) === id)).filter(i => i >= 0);
+  else queue = null;
+  if (!view_.length) return;
   let n;
-  if (shuffle) n = view[Math.floor(Math.random() * view.length)];
-  else { const p = view.indexOf(cur); n = p < 0 ? view[0] : view[(p + d + view.length) % view.length]; }
+  if (shuffle) n = view_[Math.floor(Math.random() * view_.length)];
+  else { const p = view_.indexOf(cur); n = p < 0 ? view_[0] : view_[(p + d + view_.length) % view_.length]; }
   load(n, true);
 }
 function toggle(){ if (cur < 0) return load(view[0] ?? 0, true); if (!srcOf(SONGS[cur])) return openPost(SONGS[cur]); au.paused ? au.play().catch(() => {}) : au.pause(); }
@@ -642,6 +640,7 @@ function rebuildIndex(){
 }
 /* New channel posts, admin edits and singer photos come from the streaming service */
 function mergeData(){
+  const known = DATA.categories;
   const songsEd = (DATA.edits && DATA.edits.songs) || {}, amap = (DATA.edits && DATA.edits.artists) || {};
   (DATA.new || []).forEach(n => {
     const ex = SONGS.find(x => x.id === n.id);
@@ -652,6 +651,7 @@ function mergeData(){
   SONGS.forEach(x => { if (amap[x.artist]) x.artist = amap[x.artist]; const e = songsEd[x.id]; if (e) Object.assign(x, e); });
   if (!ADMIN) SONGS = SONGS.filter(x => !x.hidden);
   SONGS.sort((a, b) => b.id - a.id);
+  if (known) SONGS.forEach(x => { if (x.category && !known.includes(x.category)) x.category = ''; });
   const ph = DATA.photos || {}; Object.keys(ph).forEach(a => { SINGER_PHOTOS[a] = STREAM + '/photo/' + ph[a]; });
 }
 async function init(){
@@ -662,7 +662,7 @@ async function init(){
     try { DATA = await (await fetch(STREAM + '/data')).json(); } catch(e) {}
     if (tg && tg.initData) { try { ADMIN = !!(await (await fetch(STREAM + '/whoami', { headers: { 'X-Init-Data': tg.initData } })).json()).admin; } catch(e) {} }
   }
-  mergeData(); rebuildIndex();
+  await loadCats(); mergeData(); rebuildIndex();
   renderList(); sync();
   // Open one song from a channel link: t.me/yourbot/app?startapp=22890  (22890 = the song's post number in your channel)
   const sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
@@ -670,7 +670,7 @@ async function init(){
   if (k < 0 && sp && /^\d{1,3}$/.test(sp) && SONGS[parseInt(sp, 10) - 1]) k = parseInt(sp, 10) - 1;
   if (k >= 0) { load(k, false); $('full').classList.add('open'); if (SONGS[k].lyrics) setLy(true); }
 }
-init();
+document.addEventListener('DOMContentLoaded', init);
 </script>
 
 <!-- 7-home design -->
@@ -705,6 +705,9 @@ html[data-theme] #home{padding-bottom:calc(154px + env(safe-area-inset-bottom,0p
 @media(min-width:1000px){#tabs{display:none}html[data-theme] #mini{bottom:10px}
  html[data-theme] .hero,html[data-theme] body.home .hero{margin:0 0 14px;padding:0;background:none}.hero .brand,.hero .stats{display:none}.hero>.tbtn{position:static;margin-left:auto}
  .hero .search{border:1px solid var(--line)!important}#cont{margin-top:0}.tiles{grid-template-columns:repeat(3,1fr)}}
+/* Player cover: whole artist photo over a blurred copy of itself */
+#cover.photo img{position:absolute;inset:0;object-fit:contain}
+#cover.photo::before{background:var(--ph) center/cover;opacity:.55;filter:blur(24px) saturate(1.2);transform:scale(1.25)}
 </style>
 <script>
 (() => {
@@ -795,6 +798,77 @@ html[data-theme] #home{padding-bottom:calc(154px + env(safe-area-inset-bottom,0p
   window.addEventListener('resize', syncVh);
   syncVh();
 })();
+</script>
+
+<div id="sheet" role="dialog" aria-modal="true" hidden><div class="box"><button class="pill2" id="shX">Close</button><div id="shBody"></div><div class="mu" id="shMsg" role="status"></div></div></div>
+<style>
+#sheet{position:fixed;inset:0;z-index:100;background:#0009;display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+#sheet .box{width:min(100%,520px);max-height:80%;overflow:auto;background:var(--s1);color:var(--tx);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+#sheet .line{display:flex;gap:8px;margin:8px 0;align-items:center}
+#sheet .grow{flex:1;min-width:0;text-align:left;font-weight:600}
+#sheet input{flex:1;min-width:0;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--s2);color:var(--tx)}
+</style>
+<script>
+let queue = null, lists = [];
+function el(tag, cls, text, fn){ const e = document.createElement(tag); e.className = cls; e.textContent = text; if (fn) e.onclick = fn; return e; }
+function line(...kids){ const d = el('div', 'line', ''); d.append(...kids); $('shBody').append(d); return d; }
+async function api(method, path, body){
+  const r = await fetch(STREAM + path, { method, headers: { 'Content-Type': 'application/json', 'X-Init-Data': (tg && tg.initData) || '' }, body: body && JSON.stringify(body) });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong. Try again.'); return d;
+}
+async function run(fn){
+  const box = $('shBody'); if (box.inert) return; box.inert = true; $('shMsg').textContent = 'Loading…';
+  try { await fn(); $('shMsg').textContent = ''; } catch(e) { $('shMsg').textContent = e.message; }
+  box.inert = false;
+}
+function namer(label, value, fn){
+  const i = document.createElement('input'); i.value = value; i.maxLength = 60; i.placeholder = 'Name';
+  line(i, el('button', 'pill2', label, () => run(() => fn(i.value))));
+}
+function openSheet(song){ $('sheet').hidden = false; $('shBody').innerHTML = ''; run(async () => { lists = (await api('GET', '/api/playlists')).playlists; drawLists(song); }); }
+function drawLists(song){
+  $('shBody').innerHTML = ''; line(el('b', 'grow', song ? 'Add to playlist' : 'My playlists'));
+  if (!lists.length) line(el('span', 'mu', 'No playlists yet. Create one below.'));
+  lists.forEach(p => {
+    const has = song && p.items.includes(song);
+    line(el('button', 'grow', p.name + ' (' + p.items.length + ')' + (has ? ' ✓' : ''), () => song ? run(async () => {
+      lists = (await (has ? api('DELETE', '/api/playlists/' + p.id + '/items/' + song) : api('POST', '/api/playlists/' + p.id + '/items', { mezmurId: song }))).playlists; drawLists(song); }) : drawOne(p.id)));
+  });
+  namer('Create', '', async v => { lists = (await api('POST', '/api/playlists', { name: v })).playlists; drawLists(song); });
+  if (!song && ADMIN) line(el('button', 'pill2', 'Manage categories', drawCats));
+}
+function drawOne(id){
+  const p = lists.find(x => x.id === id); $('shBody').innerHTML = ''; $('shMsg').textContent = '';
+  line(el('button', 'pill2', 'Back', () => drawLists()), el('b', 'grow', p.name));
+  namer('Rename', p.name, async v => { lists = (await api('PATCH', '/api/playlists/' + id, { name: v })).playlists; drawOne(id); });
+  const songs = p.items.map(k => SONGS.findIndex(x => String(x.id) === k)).filter(i => i >= 0);
+  const play = i => { queue = p.items.slice(); $('sheet').hidden = true; load(i, true); };
+  if (!songs.length) line(el('span', 'mu', 'Empty. Use ＋ on a mezmur to add it.'));
+  else line(el('button', 'pill2', 'Play all', () => play(songs[0])));
+  songs.forEach(i => line(el('button', 'grow', SONGS[i].title, () => play(i)), el('button', 'pill2', 'Remove', () => run(async () => {
+    lists = (await api('DELETE', '/api/playlists/' + id + '/items/' + SONGS[i].id)).playlists; drawOne(id); }))));
+  const del = el('button', 'pill2', 'Delete playlist', () => { if (del.dataset.sure) run(async () => { lists = (await api('DELETE', '/api/playlists/' + id)).playlists; drawLists(); }); else { del.dataset.sure = 1; del.textContent = 'Tap again to delete'; } });
+  line(del);
+}
+function setCats(c){ CATS.splice(1, CATS.length - 2, ...c); DATA.categories = c; SONGS.forEach(s => { if (s.category && !c.includes(s.category)) s.category = ''; }); }
+async function loadCats(){ if (!STREAM) return; try { const c = (await api('GET', '/api/categories')).categories; CATS.splice(1, CATS.length - 2, ...c); DATA.categories = c; } catch(e) {} }
+function drawCats(){
+  $('shBody').innerHTML = ''; $('shMsg').textContent = '';
+  line(el('button', 'pill2', 'Back', () => drawLists()), el('b', 'grow', 'Categories'));
+  const save = c => { setCats(c); if (!c.includes(cat) && cat !== FAV) cat = 'All'; rebuildIndex(); renderList(); drawCats(); };
+  CATS.slice(1, -1).forEach(k => {
+    const n = SONGS.filter(s => s.category === k).length;
+    line(el('span', 'grow', k), el('button', 'pill2', 'Delete', () => {
+      $('shBody').innerHTML = ''; line(el('b', 'grow', 'Delete "' + k + '"? ' + n + ' mezmur will become Uncategorized.'));
+      line(el('button', 'pill2', 'Cancel', drawCats), el('button', 'pill2', 'Delete category', () => run(async () => save((await api('DELETE', '/api/admin/categories/' + encodeURIComponent(k))).categories))));
+    }));
+  });
+  namer('Add', '', async v => save((await api('POST', '/api/admin/categories', { name: v })).categories));
+}
+$('plOpen').onclick = () => openSheet();
+$('plAdd').onclick = () => { if (cur >= 0) openSheet(String(SONGS[cur].id)); };
+$('shX').onclick = () => { $('sheet').hidden = true; };
 </script>
 </body>
 </html>
