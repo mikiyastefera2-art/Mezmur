@@ -518,6 +518,7 @@ function renderList(){
     moreBtn(box, all.length);
     return;
   }
+  if (!LOADED && !SONGS.length) { box.innerHTML = '<div class="empty">Loading mezmur…</div>'; return; }
   if (!view.length) { box.innerHTML = '<div class="empty">' + (cat === FAV ? 'Tap the heart on a mezmur to save it here.' : (!q && !artist && cat !== 'All' ? 'No mezmur in this category yet.' : 'No mezmur found. Try another word.')) + '</div>'; return; }
   view.slice(0, shown).forEach(i => {
     const r = document.createElement('div'); r.className = 'row' + (i === cur ? ' on' : '');
@@ -656,21 +657,83 @@ function mergeData(){
   if (known) SONGS.forEach(x => { if (x.category && !known.includes(x.category)) x.category = ''; });
   const ph = DATA.photos || {}; Object.keys(ph).forEach(a => { SINGER_PHOTOS[a] = STREAM + '/photo/' + ph[a]; });
 }
+let LOADED = false;
+async function fetchTimed(url, opt, ms = 12000){
+  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const tid = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+  try {
+    const r = await fetch(url, ctrl ? Object.assign({}, opt, { signal: ctrl.signal }) : opt);
+    return r;
+  } finally { if (tid) clearTimeout(tid); }
+}
+async function loadSongsFast(){
+  const key = 'songs.json?v=' + DATA_V;
+  try {
+    if ('caches' in window) {
+      const cache = await caches.open('mezmur-songs-v1');
+      const hit = await cache.match(key);
+      if (hit) { const d = await hit.json(); if (d && Array.isArray(d.songs) && d.songs.length) return d; }
+    }
+  } catch(e){}
+  let lastErr;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await fetchTimed(key, {}, 15000);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const clone = r.clone();
+      const d = await r.json();
+      if (!d || !Array.isArray(d.songs)) throw new Error('Bad songs data');
+      try { if ('caches' in window) { const cache = await caches.open('mezmur-songs-v1'); await cache.put(key, clone); } } catch(e){}
+      return d;
+    } catch(e) { lastErr = e; if (attempt < 2) await new Promise(res => setTimeout(res, 900 * (attempt + 1))); }
+  }
+  throw lastErr || new Error('Failed to load');
+}
 async function init(){
   $('list').innerHTML = '<div class="empty">Loading mezmur…</div>';
-  try { const r = await fetch('songs.json?v=' + DATA_V); const d = await r.json(); CHANNEL = d.channel; SONGS = d.songs; }
-  catch(e) { $('list').innerHTML = '<div class="empty">Could not load the song list. Check that songs.json is uploaded next to index.html.</div>'; return; }
-  if (STREAM) {
-    try { DATA = await (await fetch(STREAM + '/data')).json(); } catch(e) {}
-    if (tg && tg.initData) { try { ADMIN = !!(await (await fetch(STREAM + '/whoami', { headers: { 'X-Init-Data': tg.initData } })).json()).admin; } catch(e) {} }
+  try { const cachedData = JSON.parse(localStorage.getItem('data_cache_v1') || 'null'); if (cachedData) DATA = cachedData; } catch(e){}
+
+  const songsP = loadSongsFast();
+  const dataP = STREAM ? fetchTimed(STREAM + '/data', {}, 8000).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
+  const whoP = (STREAM && tg && tg.initData) ? fetchTimed(STREAM + '/whoami', { headers: { 'X-Init-Data': tg.initData } }, 8000).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
+
+  let baseSongs = [];
+  try {
+    const d = await songsP;
+    CHANNEL = d.channel;
+    baseSongs = d.songs || [];
+    SONGS = baseSongs.map(s => Object.assign({}, s));
+    LOADED = true;
+  } catch(e) {
+    $('list').innerHTML = '<div class="empty">Could not load the song list. Check your internet connection.<br><br><button class="pill2" id="retryBtn">Tap to Retry</button></div>';
+    const rb = $('retryBtn'); if (rb) rb.onclick = init;
+    return;
   }
-  await loadCats(); mergeData(); rebuildIndex();
-  renderList(); sync();
-  // Open one song from a channel link: t.me/yourbot/app?startapp=22890  (22890 = the song's post number in your channel)
+
+  if (Array.isArray(DATA.categories) && DATA.categories.length) setCats(DATA.categories);
+  mergeData(); rebuildIndex(); renderList(); sync();
+
   const sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
   let k = sp ? SONGS.findIndex(x => String(x.id) === sp) : -1;
   if (k < 0 && sp && /^\d{1,3}$/.test(sp) && SONGS[parseInt(sp, 10) - 1]) k = parseInt(sp, 10) - 1;
   if (k >= 0) { load(k, false); $('full').classList.add('open'); if (SONGS[k].lyrics) setLy(true); }
+
+  const [freshData, who] = await Promise.all([dataP, whoP]);
+  let changed = false;
+  if (freshData) {
+    DATA = freshData;
+    try { localStorage.setItem('data_cache_v1', JSON.stringify(freshData)); } catch(e){}
+    if (Array.isArray(DATA.categories) && DATA.categories.length) setCats(DATA.categories);
+    changed = true;
+  }
+  if (who && typeof who.admin === 'boolean' && who.admin !== ADMIN) { ADMIN = who.admin; changed = true; }
+  if (changed) {
+    const prevId = cur >= 0 && SONGS[cur] ? SONGS[cur].id : null;
+    SONGS = baseSongs.map(s => Object.assign({}, s));
+    mergeData(); rebuildIndex();
+    if (prevId !== null) cur = SONGS.findIndex(x => x.id === prevId);
+    renderList();
+  }
 }
 document.addEventListener('DOMContentLoaded', init);
 </script>
@@ -681,7 +744,8 @@ html[data-theme="night"]{--bg:#121011;--s1:#1A1718;--s2:#1E1A1C;--gold:#E8A0B2;-
 html[data-theme="day"]{--gold:#7A1F38;--gold2:#7A1F38;--s2:#F4F1F2;--cr:#6D1A36}
 html[data-theme] #home{background:var(--bg)}
 .tilet,.quick,.seg,.side::before,.lyrside::before,#full::after,.hero::after,.hero::before,.logo,.glow{display:none!important}
-html[data-theme] .hero{margin:calc(-14px - env(safe-area-inset-top,0px)) -16px 14px;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 18px;border:0;border-radius:0 0 26px 26px;box-shadow:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none' stroke='%23fff' stroke-opacity='.13' stroke-width='1.2'%3E%3Cpath d='M18 4h8v14h14v8H26v14h-8V26H4v-8h14zM22 17l5 5-5 5-5-5z'/%3E%3C/svg%3E"),linear-gradient(#5E142D,#6D1A36)}
+html[data-theme] .hero{margin:calc(-14px - env(safe-area-inset-top,0px)) -16px 14px;padding:calc(16px + var(--tg-top,env(safe-area-inset-top,0px))) 16px 18px;border:0;border-radius:0 0 26px 26px;box-shadow:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none' stroke='%23fff' stroke-opacity='.13' stroke-width='1.2'%3E%3Cpath d='M18 4h8v14h14v8H26v14h-8V26H4v-8h14zM22 17l5 5-5 5-5-5z'/%3E%3C/svg%3E"),linear-gradient(#5E142D,#6D1A36)}
+html[data-theme] .hero>.tbtn{top:calc(12px + var(--tg-top,env(safe-area-inset-top,0px)))}
 html[data-theme] body.home .hero{padding-bottom:58px}
 html[data-theme] .hero .search{background:#fff;border:0;border-radius:12px}
 html[data-theme] .hero #q,html[data-theme] .hero .search svg,html[data-theme] .hero #clr{color:#4a3d41}
@@ -876,10 +940,12 @@ html[data-theme] #home{padding-bottom:calc(154px + env(safe-area-inset-bottom,0p
   function syncVh(){
     const h = (tg && tg.viewportStableHeight) || window.innerHeight;
     document.documentElement.style.setProperty('--tg-vh', h + 'px');
+    const top = ((tg && tg.safeAreaInset && tg.safeAreaInset.top) || 0) + ((tg && tg.contentSafeAreaInset && tg.contentSafeAreaInset.top) || 0);
+    if (top > 0) document.documentElement.style.setProperty('--tg-top', top + 'px');
   }
   if (tg) {
     try { tg.ready(); tg.expand(); } catch(e){}
-    try { tg.onEvent('viewportChanged', syncVh); } catch(e){}
+    try { tg.onEvent('viewportChanged', syncVh); tg.onEvent('contentSafeAreaChanged', syncVh); tg.onEvent('safeAreaChanged', syncVh); } catch(e){}
   }
   window.addEventListener('resize', syncVh);
   syncVh();
