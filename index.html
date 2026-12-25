@@ -67,16 +67,17 @@ body:not(.playing) .eq i{animation-play-state:paused}
 #mini .art{width:46px;height:46px;border-radius:8px}
 #mini .icb{color:var(--tx)}
 #mBar{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--gold)}
-#full{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top,0px)) 22px calc(18px + env(safe-area-inset-bottom,0px));background:var(--bg);overflow:hidden;visibility:hidden;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s}
+#full{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;padding:calc(12px + var(--tg-top,env(safe-area-inset-top,0px))) 22px calc(18px + env(safe-area-inset-bottom,0px));background:var(--bg);overflow:hidden;visibility:hidden;transform:translateY(100%);transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s}
 #full.open{visibility:visible;transform:none;transition:transform .32s cubic-bezier(.2,.8,.2,1)}
 .glow{position:absolute;inset:-20% -30% 30%;background:radial-gradient(closest-side,var(--c1,#6B1622),transparent);opacity:.75;filter:blur(30px);pointer-events:none;transition:background .5s}
 #full>*{position:relative}
 #full>.glow{position:absolute}
-.top{display:flex;justify-content:space-between;align-items:center;height:48px}
+.top{display:flex;justify-content:space-between;align-items:center;height:48px;gap:8px}
+.top .icb{width:40px;height:40px;background:var(--s2);border:1px solid var(--line)}
 .top span{font-size:12px;letter-spacing:.14em;color:var(--mu);font-weight:600}
 .pill{height:34px;padding:0 14px;border-radius:999px;border:1px solid #D4AF3788;color:var(--gold2);font-weight:600;font-size:13px}
-.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px 0}
-#cover{width:min(100%,46vh);aspect-ratio:1;border-radius:18px;display:grid;place-items:center;box-shadow:0 18px 50px #000b;border:1px solid #D4AF3733;animation:fade .3s}
+.stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:12px 0}
+#cover{width:min(82vw,38vh);height:auto;aspect-ratio:1;border-radius:24px;display:grid;place-items:center;box-shadow:0 18px 50px #000b;border:1px solid #D4AF3733;animation:fade .3s}
 #cover svg{width:44%;height:44%}
 #lyr{display:none;width:100%;height:100%;overflow-y:auto;padding:20px 18px 40px;border-radius:18px;background:#18181Ccc;border:1px solid #ffffff10;font-size:19px;line-height:1.95;text-align:center;animation:fade .3s}
 #full.ly #cover{display:none}
@@ -605,6 +606,16 @@ $('prev').onclick = () => au.currentTime > 4 ? au.currentTime = 0 : step(-1);
 $('mini').onclick = () => $('full').classList.add('open');
 $('mini').onkeydown = e => { if (e.key === 'Enter') $('full').classList.add('open'); };
 $('close').onclick = () => $('full').classList.remove('open');
+(() => {
+  let sy = 0;
+  $('full').addEventListener('touchstart', e => { sy = e.touches && e.touches[0] ? e.touches[0].clientY : 0; }, { passive: true });
+  $('full').addEventListener('touchend', e => {
+    const ey = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : 0;
+    const lyr = $('lyr');
+    if (sy && ey - sy > 90 && (!$('full').classList.contains('ly') || lyr.scrollTop <= 0)) $('full').classList.remove('open');
+    sy = 0;
+  }, { passive: true });
+})();
 function setView(m){ const f = $('full'); f.classList.toggle('ly', m === 'ly'); f.classList.toggle('inf', m === 'inf'); $('sC').classList.toggle('on', m === 'cov'); $('sL').classList.toggle('on', m === 'ly'); $('sI').classList.toggle('on', m === 'inf'); }
 function setLy(on){ setView(on ? 'ly' : 'cov'); }
 $('sC').onclick = () => setView('cov'); $('sL').onclick = () => setView('ly'); $('sI').onclick = () => setView('inf');
@@ -771,10 +782,17 @@ html[data-theme] #home{padding-bottom:calc(154px + env(safe-area-inset-bottom,0p
 @media(min-width:1000px){#tabs{display:none}html[data-theme] #mini{bottom:10px}
  html[data-theme] .hero,html[data-theme] body.home .hero{margin:0 0 14px;padding:0;background:none}.hero .brand,.hero .stats{display:none}.hero>.tbtn{position:static;margin-left:auto}
  .hero .search{border:1px solid var(--line)!important}#cont{margin-top:0}.tiles{grid-template-columns:repeat(3,1fr)}}
-/* Player cover: whole artist photo over a blurred copy of itself */
-#cover.photo{background:var(--s2)!important}
-#cover.photo img{position:absolute;inset:0;z-index:1;object-fit:contain}
-#cover.photo::before{background:var(--ph) center/cover;opacity:.55;filter:blur(24px) saturate(1.2);transform:scale(1.25)}
+/* Creative player cover: full artist photo + ambient backdrop + gold frame + playing pulse */
+#cover{position:relative;overflow:hidden;border-radius:26px;background:radial-gradient(circle at 30% 20%,#8E213B,#4D1125 65%,#240710)!important;box-shadow:0 20px 50px rgba(109,26,54,.28),0 0 0 1px rgba(201,150,43,.38);transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s ease}
+#cover::after{content:"";position:absolute;inset:8px;z-index:2;border-radius:19px;border:1px solid rgba(230,184,76,.32);pointer-events:none}
+#cover:not(.photo)::before{opacity:.14;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none' stroke='%23E6B84C' stroke-width='1.2'%3E%3Cpath d='M18 4h8v14h14v8H26v14h-8V26H4v-8h14zM22 17l5 5-5 5-5-5z'/%3E%3C/svg%3E") center/44px}
+#cover:not(.photo) svg{width:46%;height:46%;color:#F3CE6B;fill:#F3CE6B;filter:drop-shadow(0 8px 22px rgba(0,0,0,.45))}
+#cover.photo{background:#181013!important}
+#cover.photo::before{background:var(--ph) center/cover;opacity:.72;filter:blur(26px) saturate(1.35);transform:scale(1.25)}
+#cover.photo img{position:absolute;inset:0;z-index:1;width:100%;height:100%;padding:10px;object-fit:contain;filter:drop-shadow(0 12px 24px rgba(0,0,0,.42))}
+body.playing #cover{transform:scale(1.015);box-shadow:0 24px 60px rgba(109,26,54,.36),0 0 0 2px rgba(201,150,43,.55),0 0 36px rgba(230,184,76,.22)}
+[data-theme="day"] #cover{box-shadow:0 18px 44px rgba(74,20,30,.24),0 0 0 1px rgba(201,150,43,.55)}
+[data-theme="day"] body.playing #cover{box-shadow:0 24px 54px rgba(109,26,54,.34),0 0 0 2px #C9962B,0 0 32px rgba(201,150,43,.28)}
 /* Suggested for You, Favorite Artists, Admin Analytics */
 .sug-list{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;scrollbar-width:none}
 .sug-list::-webkit-scrollbar{display:none}
