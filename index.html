@@ -550,7 +550,7 @@ function renderLyrics(t, box){
   });
 }
 
-function postUrl(s){ return 'https://t.me/' + CHANNEL + '/' + s.id; }
+function postUrl(s){ return 'https://t.me/' + (s.channel || CHANNEL) + '/' + (s.msgId || s.id); }
 function openPost(s){ const u = postUrl(s); if (tg && tg.openTelegramLink) tg.openTelegramLink(u); else window.open(u, '_blank'); }
 function load(i, play){
   cur = i; const s = SONGS[i];
@@ -952,7 +952,63 @@ function drawAdmin(){
   $('sheet').hidden = false; $('shBody').innerHTML = ''; $('shMsg').textContent = '';
   if (!ADMIN) { line(el('span', 'mu', 'Admin access required.')); return; }
   line(el('b', 'grow', 'Admin Console'));
-  line(el('button', 'pill2', 'Manage Categories', drawCats), el('button', 'pill2', 'Analytics & Online Users', drawAnalytics));
+  line(el('button', 'pill2', 'Manage Categories', drawCats), el('button', 'pill2', 'Analytics & Online', drawAnalytics));
+  line(el('button', 'pill2', 'Channels & Import', drawChannels), el('button', 'pill2', 'Clean Duplicates', drawDupes));
+}
+function drawChannels(){
+  $('shBody').innerHTML = ''; $('shMsg').textContent = '';
+  if (!ADMIN) { line(el('span', 'mu', 'Admin access required.')); return; }
+  line(el('button', 'pill2', 'Back', drawAdmin), el('b', 'grow', 'Telegram Channels'));
+  const wrap = document.createElement('div'); $('shBody').append(wrap);
+  run(async () => {
+    const d = await api('GET', '/api/admin/channels');
+    wrap.innerHTML = '';
+    const info = el('div', 'mu', '1) Make your bot Admin in your 2nd channel to auto-import new posts. 2) Forward old audio posts to the bot in Telegram to import them (duplicates are skipped automatically).');
+    info.style.fontSize = '12.5px'; info.style.marginBottom = '10px';
+    wrap.append(info);
+    (d.channels || []).forEach(ch => {
+      const r = document.createElement('div'); r.className = 'line';
+      r.append(el('span', 'grow', '@' + ch + (ch === d.primary ? ' (primary)' : '')));
+      if (ch !== d.primary) r.append(el('button', 'pill2', 'Remove', () => run(async () => { await api('DELETE', '/api/admin/channels/' + encodeURIComponent(ch)); drawChannels(); })));
+      wrap.append(r);
+    });
+    const i = document.createElement('input'); i.placeholder = '@second_channel_username';
+    const addRow = document.createElement('div'); addRow.className = 'line';
+    addRow.append(i, el('button', 'pill2', 'Add channel', () => run(async () => { await api('POST', '/api/admin/channels', { channel: i.value }); drawChannels(); })));
+    wrap.append(addRow);
+  });
+}
+function drawDupes(){
+  $('shBody').innerHTML = ''; $('shMsg').textContent = '';
+  if (!ADMIN) { line(el('span', 'mu', 'Admin access required.')); return; }
+  line(el('button', 'pill2', 'Back', drawAdmin), el('b', 'grow', 'Repeated Mezmurs'));
+  const norm = s => String(s || '').toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, '').trim();
+  const groups = new Map();
+  SONGS.filter(s => !s.hidden).forEach(s => {
+    const k = norm(s.title); if (!k) return;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(s);
+  });
+  const dupes = [...groups.values()].filter(g => g.length > 1);
+  if (!dupes.length) { line(el('span', 'mu', 'No repeated mezmurs found!')); return; }
+  line(el('span', 'mu', dupes.length + ' repeated titles found. Pick which one to keep:'));
+  dupes.slice(0, 30).forEach(g => {
+    g.sort((a, b) => (!!b.lyrics - !!a.lyrics) || (b.artist !== UNK) - (a.artist !== UNK) || b.id - a.id);
+    const box = document.createElement('div'); box.style.padding = '8px 0'; box.style.borderBottom = '1px solid var(--line)';
+    box.append(el('b', '', g[0].title + ' (' + g.length + ' copies)'));
+    g.forEach((s, idx) => {
+      const lbl = (idx === 0 ? '★ ' : '') + s.artist + (s.channel ? ' · @' + s.channel : '') + (s.lyrics ? ' · lyrics' : '');
+      const btn = el('button', 'pill2', 'Keep: ' + lbl, () => run(async () => {
+        const hideIds = g.filter(x => x.id !== s.id).map(x => String(x.id));
+        await api('POST', '/api/admin/dedupe', { hideIds });
+        hideIds.forEach(hid => { const f = SONGS.find(x => String(x.id) === hid); if (f) f.hidden = true; });
+        SONGS = SONGS.filter(x => !x.hidden);
+        rebuildIndex(); renderList(); drawDupes();
+      }));
+      const r = document.createElement('div'); r.className = 'line'; r.append(btn); box.append(r);
+    });
+    $('shBody').append(box);
+  });
 }
 function drawCats(){
   $('shBody').innerHTML = ''; $('shMsg').textContent = '';

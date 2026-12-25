@@ -49,6 +49,10 @@ export default {
       if (path === "/api/mezmurs/suggested" && request.method === "GET") return getSuggested(request, env, url);
       if (path === "/api/presence/heartbeat" && request.method === "POST") return presenceHeartbeat(request, env);
       if (path === "/api/admin/analytics" && request.method === "GET") return adminAnalytics(request, env);
+      if (path === "/api/admin/channels" && request.method === "GET") return adminGetChannels(request, env);
+      if (path === "/api/admin/channels" && request.method === "POST") return adminAddChannel(request, env);
+      if ((m = path.match(/^\/api\/admin\/channels\/(.+)$/)) && request.method === "DELETE") return adminRemoveChannel(request, env, decodeURIComponent(m[1]));
+      if (path === "/api/admin/dedupe" && request.method === "POST") return adminDedupe(request, env);
       if (path === "/webhook" && request.method === "POST") return webhook(request, env);
       if (path === "/setup") return setup(url, env);
       return new Response("Not found", { status: 404, headers: cors() });
@@ -471,28 +475,150 @@ async function adminAnalytics(request, env) {
   return json({ online: { active3m, active5m, windowMinutes: 3 }, plays, generatedAt: now });
 }
 
-/* ---------------- new channel posts ---------------- */
+/* ---------------- multi-channel & deduplication ---------------- */
+function normChannel(c) { return String(c || "").trim().replace(/^@/, "").toLowerCase(); }
+async function getChannels(env, fresh = false) {
+  const base = [CHANNEL, ...((env.EXTRA_CHANNELS || "").split(",").map(normChannel))];
+  const kv = env.MEZMUR_KV ? (fresh ? await kvGetFresh(env, "channels", []) : await kvGet(env, "channels", [])) : [];
+  return [...new Set([...base, ...(Array.isArray(kv) ? kv : [])].map(normChannel).filter(Boolean))];
+}
+async function adminGetChannels(request, env) {
+  if (!(await adminUser(request, env))) return json({ error: "Admin access required" }, 403);
+  return json({ primary: CHANNEL, channels: await getChannels(env, true) });
+}
+async function adminAddChannel(request, env) {
+  if (!(await adminUser(request, env))) return json({ error: "Admin access required" }, 403);
+  if (!env.MEZMUR_KV) return json({ error: "KV not connected" }, 500);
+  const b = await request.json().catch(() => ({}));
+  const ch = normChannel((b.channel || "").replace(/^https?:\/\/t\.me\//i, "").split("/")[0]);
+  if (!ch || !/^[a-z0-9_]{4,64}$/.test(ch)) return json({ error: "Enter a valid channel username (e.g. my_mezmur_channel)" }, 400);
+  const list = await kvGetFresh(env, "channels", []);
+  if (!list.includes(ch) && ch !== CHANNEL) { list.push(ch); await env.MEZMUR_KV.put("channels", JSON.stringify(list)); }
+  return json({ ok: true, channels: await getChannels(env, true) });
+}
+async function adminRemoveChannel(request, env, rawName) {
+  if (!(await adminUser(request, env))) return json({ error: "Admin access required" }, 403);
+  if (!env.MEZMUR_KV) return json({ error: "KV not connected" }, 500);
+  const ch = normChannel(rawName);
+  if (ch === CHANNEL) return json({ error: "Cannot remove primary channel" }, 400);
+  const list = (await kvGetFresh(env, "channels", [])).filter((x) => normChannel(x) !== ch);
+  await env.MEZMUR_KV.put("channels", JSON.stringify(list));
+  return json({ ok: true, channels: await getChannels(env, true) });
+}
+async function adminDedupe(request, env) {
+  if (!(await adminUser(request, env))) return json({ error: "Admin access required" }, 403);
+  if (!env.MEZMUR_KV) return json({ error: "KV not connected" }, 500);
+  const b = await request.json().catch(() => ({}));
+  const hideIds = Array.isArray(b.hideIds) ? b.hideIds.map((x) => String(x)).filter((x) => /^\d+$/.test(x)) : [];
+  if (!hideIds.length) return json({ error: "No duplicate IDs provided" }, 400);
+  const ed = await kvGetFresh(env, "edits", { songs: {}, artists: {} });
+  for (const id of hideIds) ed.songs[id] = { ...(ed.songs[id] || {}), hidden: true };
+  await env.MEZMUR_KV.put("edits", JSON.stringify(ed));
+  return json({ ok: true, hidden: hideIds.length });
+}
+
+function normKey(s) {
+  return String(s || "").toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, "").trim();
+}
+function findDuplicate(candidate, existingList) {
+  const cTitle = normKey(candidate.title);
+  const cArtist = normKey(candidate.artist === UNK ? "" : candidate.artist);
+  const cDur = Number(candidate.dur) || 0;
+  for (const ex of existingList) {
+    if (ex.hidden) continue;
+    if (candidate.fuid && ex.fuid && candidate.fuid === ex.fuid) return ex;
+    const eTitle = normKey(ex.title);
+    if (!cTitle || cTitle !== eTitle) continue;
+    const eArtist = normKey(ex.artist === UNK ? "" : ex.artist);
+    const sameArtist = !cArtist || !eArtist || cArtist === eArtist;
+    const closeDur = !cDur || !ex.dur || Math.abs(cDur - Number(ex.dur)) <= 3;
+    if (sameArtist && closeDur) return ex;
+  }
+  return null;
+}
+function songIdFor(chatUsername, messageId, channelIndex) {
+  const ch = normChannel(chatUsername);
+  if (!ch || ch === CHANNEL) return messageId;
+  let h = 0;
+  for (let i = 0; i < ch.length; i++) h = (h * 31 + ch.charCodeAt(i)) % 9000;
+  return 100000000 + (h + channelIndex) * 1000000 + (Number(messageId) % 1000000);
+}
+async function replyBot(env, chatId, text) {
+  if (!env.BOT_TOKEN || !chatId) return;
+  await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, text }),
+  }).catch(() => {});
+}
+
+/* ---------------- new channel posts & admin forwards ---------------- */
 async function webhook(request, env) {
   if (!env.WEBHOOK_SECRET || request.headers.get("X-Telegram-Bot-Api-Secret-Token") !== env.WEBHOOK_SECRET) return new Response("no", { status: 403 });
   const u = await request.json();
-  const m = u.channel_post || u.edited_channel_post;
-  if (m && m.audio && env.MEZMUR_KV && (m.chat.username || "").toLowerCase() === CHANNEL) {
-    const s = parseSong(m);
-    if (s) {
-      const list = await kvGetFresh(env, "new", []), i = list.findIndex((x) => x.id === s.id);
-      if (i >= 0) list[i] = s; else list.push(s);
-      await env.MEZMUR_KV.put("new", JSON.stringify(list));
-      newMap = null;
+  const cp = u.channel_post || u.edited_channel_post;
+  const dm = u.message;
+
+  if (cp && cp.audio && env.MEZMUR_KV) {
+    const channels = await getChannels(env, true);
+    const ch = normChannel(cp.chat && cp.chat.username);
+    const chIdx = channels.indexOf(ch);
+    if (chIdx >= 0) {
+      const s = parseSong(cp, ch, songIdFor(ch, cp.message_id, chIdx));
+      if (s) await upsertSongWithDedupe(env, s);
+    }
+    return new Response("ok");
+  }
+
+  if (dm && dm.audio && env.MEZMUR_KV) {
+    const admins = (env.ADMIN_IDS || "").split(",").map((x) => x.trim()).filter(Boolean);
+    if (dm.from && admins.includes(String(dm.from.id))) {
+      const fwdChat = dm.forward_from_chat || (dm.forward_origin && dm.forward_origin.chat);
+      const fwdCh = normChannel(fwdChat && fwdChat.username) || "imported";
+      const fwdMsgId = dm.forward_from_message_id || (dm.forward_origin && dm.forward_origin.message_id) || dm.message_id;
+      const s = parseSong(dm, fwdCh === "imported" ? CHANNEL : fwdCh, songIdFor(fwdCh, fwdMsgId, 99));
+      if (s) {
+        const res = await upsertSongWithDedupe(env, s);
+        await replyBot(env, dm.chat.id, res === "added" ? `✅ Imported: ${s.title} — ${s.artist}` : res === "enriched" ? `✨ Duplicate merged (updated missing info): ${s.title}` : `⏭ Skipped duplicate: ${s.title}`);
+      }
     }
   }
   return new Response("ok");
 }
+async function upsertSongWithDedupe(env, s) {
+  const list = await kvGetFresh(env, "new", []);
+  const sameIdIdx = list.findIndex((x) => x.id === s.id);
+  if (sameIdIdx >= 0) {
+    list[sameIdIdx] = { ...list[sameIdIdx], ...s };
+    await env.MEZMUR_KV.put("new", JSON.stringify(list));
+    newMap = null;
+    return "updated";
+  }
+  const allSongs = await getCatalog(env);
+  const dup = findDuplicate(s, [...allSongs, ...list]);
+  if (dup) {
+    const kvDup = list.find((x) => x.id === dup.id);
+    let changed = false;
+    if (kvDup) {
+      if (!kvDup.lyrics && s.lyrics) { kvDup.lyrics = s.lyrics; changed = true; }
+      if (!kvDup.category && s.category) { kvDup.category = s.category; changed = true; }
+      if (kvDup.artist === UNK && s.artist !== UNK) { kvDup.artist = s.artist; changed = true; }
+      if (!kvDup.fuid && s.fuid) { kvDup.fuid = s.fuid; changed = true; }
+      if (changed) { await env.MEZMUR_KV.put("new", JSON.stringify(list)); newMap = null; }
+    }
+    return changed ? "enriched" : "duplicate";
+  }
+  list.push(s);
+  await env.MEZMUR_KV.put("new", JSON.stringify(list));
+  newMap = null;
+  return "added";
+}
 async function setup(url, env) {
   if (!env.WEBHOOK_SECRET || url.searchParams.get("key") !== env.WEBHOOK_SECRET) return new Response("Wrong key", { status: 403 });
   const api = (m, body) => fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${m}`, body ? { method: "POST", body } : {}).then((r) => r.json());
-  const set = await api("setWebhook", new URLSearchParams({ url: url.origin + "/webhook", secret_token: env.WEBHOOK_SECRET, allowed_updates: JSON.stringify(["channel_post", "edited_channel_post"]) }));
+  const set = await api("setWebhook", new URLSearchParams({ url: url.origin + "/webhook", secret_token: env.WEBHOOK_SECRET, allowed_updates: JSON.stringify(["channel_post", "edited_channel_post", "message"]) }));
   const info = (await api("getWebhookInfo")).result || {};
-  return json({ setWebhook: set, kvConnected: !!env.MEZMUR_KV, adminIdsSet: !!env.ADMIN_IDS, webhookUrl: info.url, pending: info.pending_update_count, lastError: info.last_error_message || null });
+  return json({ setWebhook: set, kvConnected: !!env.MEZMUR_KV, adminIdsSet: !!env.ADMIN_IDS, channels: await getChannels(env), webhookUrl: info.url, pending: info.pending_update_count, lastError: info.last_error_message || null });
 }
 
 /* ---------------- reads a channel post the same way convert.py does ---------------- */
@@ -514,7 +640,7 @@ function category(text) {
   for (const [n, rx] of rules) if (rx.test(text)) return n;
   return "";
 }
-function parseSong(m) {
+function parseSong(m, chatUsername = CHANNEL, overrideId = null) {
   const a = m.audio; if (!a) return null;
   const body = (m.caption || "").replace(/\u200b/g, "").replace(/\u00a0/g, " ").split("\n").map((l) => l.replace(/\s+$/, "")).filter((l) => !isDecor(l));
   const first = body.filter((l) => l.trim());
@@ -541,5 +667,7 @@ function parseSong(m) {
   }
   let lyrics = keep.join("\n").trim().replace(/\n{3,}/g, "\n\n");
   if (lyrics.replace(/\s/g, "").length < 40) lyrics = "";
-  return { id: m.message_id, title, artist: singer || UNK, category: category(title + " " + lyrics), lyrics, dur: a.duration || 0, date: new Date((m.date || 0) * 1000).toISOString().slice(0, 10), fid: a.file_id, size: a.file_size || 0 };
+  const out = { id: overrideId || m.message_id, title, artist: singer || UNK, category: category(title + " " + lyrics), lyrics, dur: a.duration || 0, date: new Date((m.date || 0) * 1000).toISOString().slice(0, 10), fid: a.file_id, fuid: a.file_unique_id || "", size: a.file_size || 0 };
+  if (chatUsername && normChannel(chatUsername) !== CHANNEL) { out.channel = normChannel(chatUsername); out.msgId = m.message_id; }
+  return out;
 }
