@@ -271,6 +271,7 @@ h1{line-height:1.55}
     <button class="icb" id="shuf" aria-label="Shuffle" data-i="shuf"></button>
     <span id="count"></span>
     <button class="pill2" id="plOpen">Playlists</button>
+    <button class="pill2" id="admOpen" style="display:none">⚙ Admin</button>
     <button class="playbtn" id="playAll" aria-label="Play all" data-i="play"></button>
   </div>
   <div id="list"></div>
@@ -299,6 +300,7 @@ h1{line-height:1.55}
   <div class="stage"><div class="art" id="cover"></div><div id="lyr"></div><div id="infoBox"></div></div>
   <div class="meta">
     <div><div id="ttl"></div><div id="art"></div></div>
+    <button class="afav" id="favArtBtn" aria-label="Favorite artist" style="display:none"></button>
     <button class="icb fav" id="favF" aria-label="Favorite" data-i="heart"></button>
   </div>
   <button class="tgbtn" id="tgBtn" style="display:none">Listen on Telegram</button>
@@ -706,8 +708,28 @@ html[data-theme] #home{padding-bottom:calc(154px + env(safe-area-inset-bottom,0p
  html[data-theme] .hero,html[data-theme] body.home .hero{margin:0 0 14px;padding:0;background:none}.hero .brand,.hero .stats{display:none}.hero>.tbtn{position:static;margin-left:auto}
  .hero .search{border:1px solid var(--line)!important}#cont{margin-top:0}.tiles{grid-template-columns:repeat(3,1fr)}}
 /* Player cover: whole artist photo over a blurred copy of itself */
-#cover.photo img{position:absolute;inset:0;object-fit:contain}
+#cover.photo{background:var(--s2)!important}
+#cover.photo img{position:absolute;inset:0;z-index:1;object-fit:contain}
 #cover.photo::before{background:var(--ph) center/cover;opacity:.55;filter:blur(24px) saturate(1.2);transform:scale(1.25)}
+/* Suggested for You, Favorite Artists, Admin Analytics */
+.sug-list{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;scrollbar-width:none}
+.sug-list::-webkit-scrollbar{display:none}
+.sug-card{flex:none;width:154px;padding:10px;border-radius:14px;background:var(--s1);border:1px solid var(--line);text-align:left;display:flex;flex-direction:column;gap:6px}
+.sug-card .art{width:100%;height:92px;border-radius:10px}
+.sug-card b{font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sug-card small{color:var(--mu);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sug-tag{display:inline-block;align-self:flex-start;font-size:10.5px;padding:2px 7px;border-radius:999px;background:var(--s2);color:var(--gold2);border:1px solid var(--line)}
+.afav{color:var(--mu);font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--s2)}
+.afav.on{color:var(--gold2);border-color:var(--gold)}
+.online-pill{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--s2);border:1px solid var(--line);margin:10px 0;font-size:13px;font-weight:600}
+.dot-live{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px #22c55e33;flex:none}
+.an-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.an-row .grow{flex:1;min-width:0}
+.an-row b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an-row small{color:var(--mu);font-size:11.5px}
+.an-nums{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.an-nums span{display:block;font-weight:700;color:var(--gold2)}
+.an-nums small{color:var(--mu);font-size:11px}
 </style>
 <script>
 (() => {
@@ -720,6 +742,36 @@ html[data-theme] #home{padding-bottom:calc(154px + env(safe-area-inset-bottom,0p
   let last = {}; try { last = JSON.parse(localStorage.getItem('last') || '{}'); } catch(e){}
   const save = () => { try { localStorage.setItem('last', JSON.stringify(last)); } catch(e){} };
   const go = (t, c, a) => { tab = t; cat = c; artist = a || null; $('q').value = ''; renderList(); $('home').scrollTop = 0; };
+
+  let sugCache = null, sugAt = 0, sugLoading = false;
+  window._refreshSug = () => { sugAt = 0; if (document.body.classList.contains('home')) drawHome(); };
+
+  function localFallbackSuggestions(){
+    const favA = window._favArtists || new Set();
+    const lh = window._localHist || [];
+    const recentIds = new Set(lh.slice(-5).map(x => String(x.id)));
+    return SONGS.slice().sort((a, b) => {
+      const sa = (favA.has(a.artist) ? 5 : 0) + (recentIds.has(String(a.id)) ? -3 : 0);
+      const sb = (favA.has(b.artist) ? 5 : 0) + (recentIds.has(String(b.id)) ? -3 : 0);
+      return sb - sa || b.id - a.id;
+    }).slice(0, 8).map(s => ({ id: s.id, title: s.title, artist: s.artist, category: s.category, reason: favA.has(s.artist) ? 'Favorite singer' : 'Recently added' }));
+  }
+
+  function renderSugCards(container, list){
+    container.innerHTML = '';
+    if (!list || !list.length) { container.innerHTML = '<span class="mu">Listen to a few mezmurs to get personalized suggestions.</span>'; return; }
+    list.forEach(item => {
+      const i = SONGS.findIndex(x => String(x.id) === String(item.id));
+      if (i < 0) return;
+      const c = el('button', 'sug-card', '<div class="art"></div><span class="sug-tag"></span><b></b><small></small>');
+      const av = c.querySelector('.art'); avatar(av, photoOf(i), () => paint(av, i, SONGS[i].category));
+      c.querySelector('.sug-tag').textContent = item.reason || 'Suggested';
+      c.querySelector('b').textContent = SONGS[i].title;
+      c.querySelector('small').textContent = SONGS[i].artist;
+      c.onclick = () => load(i, true);
+      container.appendChild(c);
+    });
+  }
 
   function drawHome(){
     box.innerHTML = '';
@@ -737,11 +789,31 @@ html[data-theme] #home{padding-bottom:calc(154px + env(safe-area-inset-bottom,0p
       };
       box.appendChild(c);
     }
+
+    box.appendChild(el('h2', '', 'Suggested for You · ለእርስዎ የተመረጡ'));
+    const sugRow = el('div', 'sug-list');
+    box.appendChild(sugRow);
+    if (sugCache && Date.now() - sugAt < 60000) {
+      renderSugCards(sugRow, sugCache);
+    } else if (STREAM && !sugLoading) {
+      sugRow.innerHTML = '<span class="mu">Loading suggestions…</span>';
+      sugLoading = true;
+      api('GET', '/api/mezmurs/suggested?limit=8').then(d => {
+        sugLoading = false; sugCache = d.suggestions || []; sugAt = Date.now();
+        renderSugCards(sugRow, sugCache);
+      }).catch(() => {
+        sugLoading = false; sugCache = localFallbackSuggestions(); sugAt = Date.now();
+        renderSugCards(sugRow, sugCache);
+      });
+    } else {
+      renderSugCards(sugRow, sugCache || localFallbackSuggestions());
+    }
+
     box.appendChild(el('h2', '', 'ምድቦች'));
     const g = el('div', 'tiles'), shades = ['#6D1A36','#4E1327','#85293F','#5B1A40','#7C2A2E','#3F1022'];
     CATS.slice(1, -1).forEach((k, n) => {
       const name = clean(k).replace(' መዝሙራት', '').replace(/^የ/, '');
-      const b = el('button', 'tile', '<span></span><b></b><small></small>'); b.style.background = shades[n];
+      const b = el('button', 'tile', '<span></span><b></b><small></small>'); b.style.background = shades[n % shades.length];
       b.querySelector('span').textContent = name[0]; b.querySelector('b').textContent = name;
       b.querySelector('small').textContent = SONGS.filter(s => s.category === k).length + ' መዝሙራት';
       b.onclick = () => go('songs', k); g.appendChild(b);
@@ -763,6 +835,20 @@ html[data-theme] #home{padding-bottom:calc(154px + env(safe-area-inset-bottom,0p
     const home = tab === 'songs' && cat === 'All' && !artist && !$('q').value.trim() && SONGS.length > 0;
     document.body.classList.toggle('home', home);
     if (home) drawHome();
+    if (tab === 'artists') {
+      const favA = window._favArtists || new Set();
+      document.querySelectorAll('#list .row').forEach(r => {
+        const bEl = r.querySelector('b'); if (!bEl) return;
+        const aName = bEl.textContent;
+        if (aName === UNK) return;
+        const btn = document.createElement('button');
+        btn.className = 'icb fav' + (favA.has(aName) ? ' on' : '');
+        btn.setAttribute('aria-label', 'Favorite singer');
+        btn.innerHTML = I.heart;
+        btn.onclick = e => { e.stopPropagation(); if (window._toggleFavArtist) window._toggleFavArtist(aName); };
+        r.appendChild(btn);
+      });
+    }
     document.querySelectorAll('#cats button, #sideCats button, #list small').forEach(e => e.textContent = clean(e.textContent));
     tabs.innerHTML = '';
     [['ዋና', 'M4 11l8-7 8 7v9h-5v-6h-6v6H4z', tab === 'songs' && cat !== FAV, () => go('songs', 'All')], ['ዘማሪያን', 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 20c1-7 15-7 16 0', tab === 'artists', () => go('artists', 'All')], ['ተወዳጅ', 'M12 20s-8-5-8-11a4 4 0 018-1 4 4 0 018 1c0 6-8 11-8 11z', tab === 'songs' && cat === FAV, () => go('songs', FAV)]]
@@ -771,7 +857,7 @@ html[data-theme] #home{padding-bottom:calc(154px + env(safe-area-inset-bottom,0p
   $('q').oninput = renderList;
 
   const oldLoad = load;
-  load = function(i, play){ const id = SONGS[i].id; if (last.id !== id) { last = { id, p: 0 }; save(); } oldLoad(i, play); };
+  load = function(i, play){ const id = SONGS[i].id; if (last.id !== id) { last = { id, p: 0 }; save(); } oldLoad(i, play); if (window._onSongLoad) window._onSongLoad(i); };
   let saved = 0;
   au.addEventListener('timeupdate', () => {
     if (cur < 0 || !au.duration) return;
@@ -811,10 +897,19 @@ html[data-theme] #home{padding-bottom:calc(154px + env(safe-area-inset-bottom,0p
 </style>
 <script>
 let queue = null, lists = [];
+let clientId = '';
+try { clientId = localStorage.getItem('cid') || ''; if (!clientId) { clientId = 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('cid', clientId); } } catch(e) { clientId = 'c_anon'; }
+let favArtists = new Set();
+try { favArtists = new Set(JSON.parse(localStorage.getItem('favA') || '[]')); } catch(e){}
+window._favArtists = favArtists;
+let localHist = [];
+try { localHist = JSON.parse(localStorage.getItem('lhist') || '[]'); } catch(e){}
+window._localHist = localHist;
+
 function el(tag, cls, text, fn){ const e = document.createElement(tag); e.className = cls; e.textContent = text; if (fn) e.onclick = fn; return e; }
 function line(...kids){ const d = el('div', 'line', ''); d.append(...kids); $('shBody').append(d); return d; }
 async function api(method, path, body){
-  const r = await fetch(STREAM + path, { method, headers: { 'Content-Type': 'application/json', 'X-Init-Data': (tg && tg.initData) || '' }, body: body && JSON.stringify(body) });
+  const r = await fetch(STREAM + path, { method, headers: { 'Content-Type': 'application/json', 'X-Init-Data': (tg && tg.initData) || '', 'X-Client-Id': clientId }, body: body && JSON.stringify(body) });
   const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong. Try again.'); return d;
 }
 async function run(fn){
@@ -836,7 +931,7 @@ function drawLists(song){
       lists = (await (has ? api('DELETE', '/api/playlists/' + p.id + '/items/' + song) : api('POST', '/api/playlists/' + p.id + '/items', { mezmurId: song }))).playlists; drawLists(song); }) : drawOne(p.id)));
   });
   namer('Create', '', async v => { lists = (await api('POST', '/api/playlists', { name: v })).playlists; drawLists(song); });
-  if (!song && ADMIN) line(el('button', 'pill2', 'Manage categories', drawCats));
+  if (!song && ADMIN) line(el('button', 'pill2', 'Manage categories', drawCats), el('button', 'pill2', 'Analytics', drawAnalytics));
 }
 function drawOne(id){
   const p = lists.find(x => x.id === id); $('shBody').innerHTML = ''; $('shMsg').textContent = '';
@@ -853,20 +948,154 @@ function drawOne(id){
 }
 function setCats(c){ CATS.splice(1, CATS.length - 2, ...c); DATA.categories = c; SONGS.forEach(s => { if (s.category && !c.includes(s.category)) s.category = ''; }); }
 async function loadCats(){ if (!STREAM) return; try { const c = (await api('GET', '/api/categories')).categories; CATS.splice(1, CATS.length - 2, ...c); DATA.categories = c; } catch(e) {} }
+function drawAdmin(){
+  $('sheet').hidden = false; $('shBody').innerHTML = ''; $('shMsg').textContent = '';
+  if (!ADMIN) { line(el('span', 'mu', 'Admin access required.')); return; }
+  line(el('b', 'grow', 'Admin Console'));
+  line(el('button', 'pill2', 'Manage Categories', drawCats), el('button', 'pill2', 'Analytics & Online Users', drawAnalytics));
+}
 function drawCats(){
   $('shBody').innerHTML = ''; $('shMsg').textContent = '';
-  line(el('button', 'pill2', 'Back', () => drawLists()), el('b', 'grow', 'Categories'));
+  if (!ADMIN) { line(el('span', 'mu', 'Admin access required.')); return; }
+  line(el('button', 'pill2', 'Back', drawAdmin), el('b', 'grow', 'Categories'));
   const save = c => { setCats(c); if (!c.includes(cat) && cat !== FAV) cat = 'All'; rebuildIndex(); renderList(); drawCats(); };
   CATS.slice(1, -1).forEach(k => {
     const n = SONGS.filter(s => s.category === k).length;
-    line(el('span', 'grow', k), el('button', 'pill2', 'Delete', () => {
+    line(el('span', 'grow', k + ' (' + n + ')'), el('button', 'pill2', 'Delete', () => {
       $('shBody').innerHTML = ''; line(el('b', 'grow', 'Delete "' + k + '"? ' + n + ' mezmur will become Uncategorized.'));
       line(el('button', 'pill2', 'Cancel', drawCats), el('button', 'pill2', 'Delete category', () => run(async () => save((await api('DELETE', '/api/admin/categories/' + encodeURIComponent(k))).categories))));
     }));
   });
   namer('Add', '', async v => save((await api('POST', '/api/admin/categories', { name: v })).categories));
 }
+function drawAnalytics(){
+  $('shBody').innerHTML = ''; $('shMsg').textContent = '';
+  if (!ADMIN) { line(el('span', 'mu', 'Admin access required.')); return; }
+  line(el('button', 'pill2', 'Back', drawAdmin), el('b', 'grow', 'Admin Analytics'), el('button', 'pill2', 'Refresh', drawAnalytics));
+  const wrap = document.createElement('div'); $('shBody').append(wrap);
+  run(async () => {
+    const data = await api('GET', '/api/admin/analytics');
+    const on = data.online || { active3m: 0, active5m: 0 };
+    const pill = document.createElement('div'); pill.className = 'online-pill';
+    pill.innerHTML = '<span class="dot-live"></span><span></span>';
+    pill.querySelector('span:last-child').textContent = on.active3m + ' Online now • active in last 3m (' + on.active5m + ' in 5m)';
+    wrap.append(pill);
+
+    let sortBy = 'total', filterQ = '';
+    const ctrl = document.createElement('div'); ctrl.className = 'line';
+    const qIn = document.createElement('input'); qIn.placeholder = 'Search mezmurs...';
+    const sBtn = el('button', 'pill2', 'Sort: Total', () => {
+      sortBy = sortBy === 'total' ? 'plays7d' : (sortBy === 'plays7d' ? 'plays30d' : 'total');
+      sBtn.textContent = 'Sort: ' + (sortBy === 'total' ? 'Total' : sortBy === 'plays7d' ? '7d' : '30d');
+      renderRows();
+    });
+    ctrl.append(qIn, sBtn); wrap.append(ctrl);
+    const listBox = document.createElement('div'); wrap.append(listBox);
+    const plays = data.plays || {};
+
+    function renderRows(){
+      listBox.innerHTML = '';
+      const q = filterQ.trim().toLowerCase();
+      const rows = SONGS.map(s => {
+        const p = plays[String(s.id)] || { total: 0, plays7d: 0, plays30d: 0 };
+        return { s, total: p.total || 0, plays7d: p.plays7d || 0, plays30d: p.plays30d || 0 };
+      }).filter(r => !q || r.s.title.toLowerCase().includes(q) || r.s.artist.toLowerCase().includes(q))
+        .sort((a, b) => b[sortBy] - a[sortBy] || b.total - a.total)
+        .slice(0, 60);
+      if (!rows.length) { listBox.append(el('div', 'empty', 'No matching mezmurs.')); return; }
+      rows.forEach((r, idx) => {
+        const row = document.createElement('div'); row.className = 'an-row';
+        row.innerHTML = '<div class="grow"><b></b><small></small></div><div class="an-nums"><span></span><small></small></div>';
+        row.querySelector('b').textContent = (idx + 1) + '. ' + r.s.title;
+        row.querySelector('small').textContent = r.s.artist;
+        row.querySelector('.an-nums span').textContent = r.total + ' plays';
+        row.querySelector('.an-nums small').textContent = '7d: ' + r.plays7d + ' · 30d: ' + r.plays30d;
+        listBox.append(row);
+      });
+    }
+    qIn.oninput = () => { filterQ = qIn.value; renderRows(); };
+    renderRows();
+  });
+}
+
+/* Favorite artists */
+function syncFavArtist(){
+  const btn = $('favArtBtn'); if (!btn) return;
+  if (cur < 0 || !SONGS[cur] || SONGS[cur].artist === UNK) { btn.style.display = 'none'; return; }
+  const a = SONGS[cur].artist, on = favArtists.has(a);
+  btn.style.display = 'inline-block';
+  btn.classList.toggle('on', on);
+  btn.textContent = on ? '♥ Following' : '♡ Follow';
+}
+async function toggleFavArtist(name){
+  if (!name || name === UNK) return;
+  const on = favArtists.has(name);
+  on ? favArtists.delete(name) : favArtists.add(name);
+  try { localStorage.setItem('favA', JSON.stringify([...favArtists])); } catch(e){}
+  syncFavArtist(); renderList(); if (window._refreshSug) window._refreshSug();
+  if (STREAM && tg && tg.initData) {
+    try {
+      const d = await api(on ? 'DELETE' : 'POST', '/api/artists/' + encodeURIComponent(name) + '/favorite');
+      if (Array.isArray(d.artists)) { favArtists = new Set(d.artists); window._favArtists = favArtists; localStorage.setItem('favA', JSON.stringify(d.artists)); syncFavArtist(); renderList(); }
+    } catch(e){}
+  }
+}
+window._toggleFavArtist = toggleFavArtist;
+$('favArtBtn').onclick = () => { if (cur >= 0) toggleFavArtist(SONGS[cur].artist); };
+
+/* Listening events & debounced play tracking */
+let playLoggedForCur = false, curStartedAt = 0;
+window._onSongLoad = () => { playLoggedForCur = false; curStartedAt = Date.now(); syncFavArtist(); };
+function sendListen(eventType, idx){
+  if (idx < 0 || !SONGS[idx]) return;
+  const s = SONGS[idx];
+  const durSec = Math.round(au.currentTime || 0);
+  if (eventType === 'start' || eventType === 'complete') {
+    localHist.push({ id: s.id, artist: s.artist, category: s.category, ts: Date.now() });
+    if (localHist.length > 100) localHist.splice(0, localHist.length - 100);
+    try { localStorage.setItem('lhist', JSON.stringify(localHist)); } catch(e){}
+  }
+  if (!STREAM) return;
+  api('POST', '/api/events/listen', {
+    mezmurId: String(s.id), artist: s.artist, category: s.category || '',
+    eventType, durationSeconds: durSec,
+    completed: eventType === 'complete', skipped: eventType === 'skip', replayed: eventType === 'replay'
+  }).catch(() => {});
+}
+au.addEventListener('play', () => {
+  if (cur < 0) return;
+  if (!playLoggedForCur) { playLoggedForCur = true; sendListen('start', cur); }
+  else if (au.currentTime < 2 && Date.now() - curStartedAt > 15000) { sendListen('replay', cur); }
+});
+au.addEventListener('ended', () => { if (cur >= 0) sendListen('complete', cur); });
+const origStep = step;
+step = function(d){
+  if (cur >= 0 && au.currentTime > 1 && au.duration && au.currentTime / au.duration < 0.5) sendListen('skip', cur);
+  origStep(d);
+};
+
+/* Presence heartbeat (~60s while active) */
+function sendHeartbeat(){ if (STREAM && document.visibilityState === 'visible') api('POST', '/api/presence/heartbeat').catch(() => {}); }
+setInterval(sendHeartbeat, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sendHeartbeat(); });
+
+/* Hook into init completion */
+const origRebuild = rebuildIndex;
+rebuildIndex = function(){
+  origRebuild();
+  if ($('admOpen')) $('admOpen').style.display = ADMIN ? 'inline-block' : 'none';
+};
+document.addEventListener('DOMContentLoaded', () => {
+  sendHeartbeat();
+  if (STREAM && tg && tg.initData) {
+    api('GET', '/api/artists/favorites').then(d => {
+      if (Array.isArray(d.artists)) { favArtists = new Set(d.artists); window._favArtists = favArtists; localStorage.setItem('favA', JSON.stringify(d.artists)); syncFavArtist(); renderList(); }
+    }).catch(() => {});
+  }
+});
+
 $('plOpen').onclick = () => openSheet();
+$('admOpen').onclick = () => drawAdmin();
 $('plAdd').onclick = () => { if (cur >= 0) openSheet(String(SONGS[cur].id)); };
 $('shX').onclick = () => { $('sheet').hidden = true; };
 </script>
