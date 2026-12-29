@@ -7,78 +7,92 @@
 // Settings (Worker > Settings):
 //   Variables and Secrets:  BOT_TOKEN (Secret), WEBHOOK_SECRET (Secret, letters and numbers only),
 //                           FILES_URL (Text), ADMIN_IDS (Text, your Telegram number; separate several with commas)
-//   Bindings:               KV namespace, variable name  MEZMUR_KV   (songs, edits, photos, playlists)
-//                           D1 database,  variable name  db          (online status, play counts, listening history)
-const VERSION = 4;   // the admin page checks this to know whether this file is up to date
+//   Bindings:               KV namespace, variable name  MEZMUR_KV   (songs, edits, photos)
+//                           D1 database,  variable name  db          (playlists, followed singers, play counts, online status)
+const VERSION = 5;   // the admin page checks this to know whether this file is up to date
 const CHANNEL = "yamazemur_getemoche";
 const UNK = "ያልታወቀ ዘማሪ";
 const CATEGORIES = ["👏 የቸብቸቦ መዝሙራት", "🎻 የበገና መዝሙራት", "👑 የቅዱሳን መዝሙራት", "⛪️ የንግስ መዝሙራት", "💍 የሠርግ መዝሙራት", "🌦 ወቅታዊ መዝሙራት"];
 const TYPES = { mp3: "audio/mpeg", m4a: "audio/mp4", mp4: "audio/mp4", ogg: "audio/ogg", oga: "audio/ogg", opus: "audio/ogg", wav: "audio/wav" };
+/* The Worker's cache (cache_options.enabled) answers before this code runs and does not look at who is asking.
+   So an answer is private unless its route says "public" itself. Never make an answer that depends on X-Init-Data public. */
+const PRIVATE = "private, no-store";
 const enc = new TextEncoder();
 let files = null, filesAt = 0, newMap = null, newAt = 0, catalog = null, catalogAt = 0;
 const paths = new Map();
 
-const cors = (x = {}) => ({ "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS", "Access-Control-Allow-Headers": "Range, Content-Type, X-Init-Data, X-Client-Id", "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges", ...x });
-const json = (o, status = 200, x = {}) => new Response(JSON.stringify(o), { status, headers: cors({ "Content-Type": "application/json", ...x }) });
-const kvGet = async (env, k, def) => (env.MEZMUR_KV ? (await env.MEZMUR_KV.get(k, { type: "json", cacheTtl: 60 })) ?? def : def);
+const cors = (x = {}) => ({ "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS", "Access-Control-Allow-Headers": "Range, Content-Type, X-Init-Data, X-Client-Id", "Access-Control-Max-Age": "86400", "Access-Control-Expose-Headers": "Content-Length, Content-Range, Accept-Ranges", ...x });
+const json = (o, status = 200, x = {}) => new Response(JSON.stringify(o), { status, headers: cors({ "Content-Type": "application/json", "Cache-Control": PRIVATE, ...x }) });
+// Every KV read counts towards the daily limit, also a cached one, so each copy of the Worker remembers the shared keys for 30 seconds.
+const kvSeen = new Map();
+const kvGet = async (env, k, def) => {
+  if (!env.MEZMUR_KV) return def;
+  let m = kvSeen.get(k);
+  if (!m || Date.now() - m.t > 30000) { m = { v: await env.MEZMUR_KV.get(k, { type: "json", cacheTtl: 60 }), t: Date.now() }; kvSeen.set(k, m); }
+  return m.v ?? def;
+};
+const kvPut = async (env, k, v) => { await env.MEZMUR_KV.put(k, v); kvSeen.delete(k); };
 const kvGetFresh = async (env, k, def) => (env.MEZMUR_KV ? (await env.MEZMUR_KV.get(k, { type: "json" })) ?? def : def);
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url), path = url.pathname;
-    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors() });
-    try {
-      let m;
-      if (path === "/") return new Response("Mezmur stream is running.", { headers: cors() });
-      if ((m = path.match(/^\/a\/(\d+)$/))) return stream(request, env, m[1]);
-      if (path === "/data") return data(env);
-      if (path === "/whoami") return json({ admin: !!(await adminUser(request, env)) });
-      if ((m = path.match(/^\/photo\/([\w-]+)$/))) return photo(env, m[1]);
-      if (path === "/admin/edit" && request.method === "POST") return adminEdit(request, env);
-      if (path === "/admin/photo" && request.method === "POST") return adminPhoto(request, env, url);
-      if (path === "/api/categories" && request.method === "GET") return getCategoriesRoute(env);
-      if (path === "/api/admin/categories" && request.method === "POST") return adminCreateCategory(request, env);
-      if ((m = path.match(/^\/api\/admin\/categories\/(.+)$/)) && request.method === "DELETE") return adminDeleteCategory(request, env, decodeURIComponent(m[1]));
-      if (path === "/api/playlists" && request.method === "GET") return getPlaylists(request, env);
-      if (path === "/api/playlists" && request.method === "POST") return createPlaylist(request, env);
-      if ((m = path.match(/^\/api\/playlists\/([^/]+)\/items\/([^/]+)$/)) && request.method === "DELETE") return removePlaylistItem(request, env, decodeURIComponent(m[1]), decodeURIComponent(m[2]));
-      if ((m = path.match(/^\/api\/playlists\/([^/]+)\/items$/)) && request.method === "POST") return addPlaylistItem(request, env, decodeURIComponent(m[1]));
-      if ((m = path.match(/^\/api\/playlists\/([^/]+)$/)) && request.method === "PATCH") return renamePlaylist(request, env, decodeURIComponent(m[1]));
-      if ((m = path.match(/^\/api\/playlists\/([^/]+)$/)) && request.method === "DELETE") return deletePlaylist(request, env, decodeURIComponent(m[1]));
-      if (path === "/api/artists/favorites" && request.method === "GET") return getFavoriteArtists(request, env);
-      if ((m = path.match(/^\/api\/artists\/(.+)\/favorite$/)) && request.method === "POST") return addFavoriteArtist(request, env, decodeURIComponent(m[1]));
-      if ((m = path.match(/^\/api\/artists\/(.+)\/favorite$/)) && request.method === "DELETE") return removeFavoriteArtist(request, env, decodeURIComponent(m[1]));
-      if (path === "/api/events/listen" && request.method === "POST") return logListenEvent(request, env);
-      if (path === "/api/mezmurs/suggested" && request.method === "GET") return getSuggested(request, env, url);
-      if (path === "/api/presence/heartbeat" && request.method === "POST") return presenceHeartbeat(request, env);
-      if (path === "/api/admin/analytics" && request.method === "GET") return adminAnalytics(request, env);
-      if (path === "/api/admin/channels" && request.method === "GET") return adminGetChannels(request, env);
-      if (path === "/api/admin/channels" && request.method === "POST") return adminAddChannel(request, env);
-      if ((m = path.match(/^\/api\/admin\/channels\/(.+)$/)) && request.method === "DELETE") return adminRemoveChannel(request, env, decodeURIComponent(m[1]));
-      if (path === "/api/admin/dedupe" && request.method === "POST") return adminDedupe(request, env);
-      if (path === "/api/admin/bulk" && request.method === "POST") return adminBulk(request, env);
-      if (path === "/api/admin/delete" && request.method === "POST") return adminDelete(request, env);
-      if (path === "/api/admin/artists/rename" && request.method === "POST") return adminRenameArtist(request, env);
-      if (path === "/api/admin/import/check" && request.method === "POST") return importCheck(request, env);
-      if (path === "/api/admin/import/exists" && request.method === "POST") return importExists(request, env);
-      if (path === "/api/admin/import/fetch" && request.method === "POST") return importFetch(request, env);
-      if (path === "/api/admin/import/save" && request.method === "POST") return importSave(request, env);
-      if (path === "/webhook" && request.method === "POST") return webhook(request, env);
-      if (path === "/setup") return setup(url, env);
-      return new Response("Not found", { status: 404, headers: cors() });
-    } catch (e) {
-      return json({ error: "server error" }, 500);
-    }
+    let r;
+    try { r = await route(request, env); }
+    catch (e) { console.error(new URL(request.url).pathname, e); r = json({ error: "The service is busy. Try again in a little while." }, 500); }
+    if (!r.headers.has("Cache-Control")) r.headers.set("Cache-Control", PRIVATE);
+    return r;
   },
 };
+async function route(request, env) {
+  const url = new URL(request.url), path = url.pathname;
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors() });
+  let m;
+  if (path === "/") return new Response("Mezmur stream is running.", { headers: cors() });
+  if ((m = path.match(/^\/a\/(\d+)$/))) return stream(request, env, m[1]);
+  if (path === "/data") return data(env);
+  if (path === "/whoami") return whoami(request, env);
+  if ((m = path.match(/^\/photo\/([\w-]+)$/))) return photo(env, m[1]);
+  if (path === "/admin/edit" && request.method === "POST") return adminEdit(request, env);
+  if (path === "/admin/photo" && request.method === "POST") return adminPhoto(request, env, url);
+  if (path === "/api/admin/categories" && request.method === "POST") return adminCreateCategory(request, env);
+  if ((m = path.match(/^\/api\/admin\/categories\/(.+)$/)) && request.method === "DELETE") return adminDeleteCategory(request, env, decodeURIComponent(m[1]));
+  if (path === "/api/playlists" && request.method === "GET") return getPlaylists(request, env);
+  if (path === "/api/playlists" && request.method === "POST") return createPlaylist(request, env);
+  if ((m = path.match(/^\/api\/playlists\/([^/]+)\/items\/([^/]+)$/)) && request.method === "DELETE") return removePlaylistItem(request, env, decodeURIComponent(m[1]), decodeURIComponent(m[2]));
+  if ((m = path.match(/^\/api\/playlists\/([^/]+)\/items$/)) && request.method === "POST") return addPlaylistItem(request, env, decodeURIComponent(m[1]));
+  if ((m = path.match(/^\/api\/playlists\/([^/]+)$/)) && request.method === "PATCH") return renamePlaylist(request, env, decodeURIComponent(m[1]));
+  if ((m = path.match(/^\/api\/playlists\/([^/]+)$/)) && request.method === "DELETE") return deletePlaylist(request, env, decodeURIComponent(m[1]));
+  if ((m = path.match(/^\/api\/artists\/(.+)\/favorite$/)) && request.method === "POST") return followArtist(request, env, decodeURIComponent(m[1]), true);
+  if ((m = path.match(/^\/api\/artists\/(.+)\/favorite$/)) && request.method === "DELETE") return followArtist(request, env, decodeURIComponent(m[1]), false);
+  if (path === "/api/events/listen" && request.method === "POST") return logListenEvent(request, env);
+  if (path === "/api/presence/heartbeat" && request.method === "POST") return presenceHeartbeat(request, env);
+  if (path === "/api/admin/analytics" && request.method === "GET") return adminAnalytics(request, env);
+  if (path === "/api/admin/channels" && request.method === "GET") return adminGetChannels(request, env);
+  if (path === "/api/admin/channels" && request.method === "POST") return adminAddChannel(request, env);
+  if ((m = path.match(/^\/api\/admin\/channels\/(.+)$/)) && request.method === "DELETE") return adminRemoveChannel(request, env, decodeURIComponent(m[1]));
+  if (path === "/api/admin/dedupe" && request.method === "POST") return adminDedupe(request, env);
+  if (path === "/api/admin/bulk" && request.method === "POST") return adminBulk(request, env);
+  if (path === "/api/admin/delete" && request.method === "POST") return adminDelete(request, env);
+  if (path === "/api/admin/artists/rename" && request.method === "POST") return adminRenameArtist(request, env);
+  if (path === "/api/admin/import/check" && request.method === "POST") return importCheck(request, env);
+  if (path === "/api/admin/import/exists" && request.method === "POST") return importExists(request, env);
+  if (path === "/api/admin/import/fetch" && request.method === "POST") return importFetch(request, env);
+  if (path === "/api/admin/import/save" && request.method === "POST") return importSave(request, env);
+  if (path === "/webhook" && request.method === "POST") return webhook(request, env);
+  if (path === "/setup") return setup(url, env);
+  return new Response("Not found", { status: 404, headers: cors() });
+}
 
 /* ---------------- streaming ---------------- */
 /* files.json lists some songs as "@channel/post" because their file id is not known yet.
    The first time one is played, the bot forwards that post to the admin, reads the id, deletes the copy and remembers the id. */
 const posts = new Map();
+// A player asks for several parts of a song at once, so requests share one look-up. When the request that started it
+// was cancelled, the look-up may never finish, so the others wait 10 seconds at most.
 function postFile(env, post) {
   if (!posts.has(post)) posts.set(post, findPostFile(env, post).then((f) => { if (!f) posts.delete(post); return f; }, (e) => { posts.delete(post); throw e; }));
-  return posts.get(post);
+  const p = posts.get(post);
+  let t; return Promise.race([p, new Promise((r) => { t = setTimeout(() => { if (posts.get(post) === p) posts.delete(post); r(null); }, 10000); })]).finally(() => clearTimeout(t));
 }
 async function findPostFile(env, post) {
   const db = await activityDb(env);
@@ -99,7 +113,7 @@ async function stream(request, env, id) {
   }
   let entry = newMap[id];
   if (!entry) {
-    if (!files || Date.now() - filesAt > 300000) { const r = await fetch(env.FILES_URL); if (r.ok) { files = await r.json(); filesAt = Date.now(); } }
+    if (!files || Date.now() - filesAt > 300000) { const r = await fetch(env.FILES_URL, { cf: { cacheTtl: 300, cacheEverything: true } }); if (r.ok) { files = await r.json(); filesAt = Date.now(); } }
     entry = files && files[id];
   }
   if (!entry) return new Response("Not found", { status: 404, headers: cors() });
@@ -107,20 +121,25 @@ async function stream(request, env, id) {
   if (size > 20 * 1024 * 1024) return new Response("Too large for bots", { status: 413, headers: cors() });
   if (fileId[0] === "@") fileId = await postFile(env, fileId);
   if (!fileId) return new Response("Telegram could not send this post", { status: 502, headers: cors() });
-  let c = paths.get(fileId);
-  if (!c || Date.now() - c.t > 40 * 60000) {
-    const g = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fileId)}`)).json();
-    if (!g.ok) return new Response("Telegram could not find this file", { status: 502, headers: cors() });
-    c = { p: g.result.file_path, t: Date.now() }; paths.set(fileId, c);
-  }
   const h = new Headers(); const range = request.headers.get("Range"); if (range) h.set("Range", range);
-  const up = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${c.p}`, { headers: h });
-  if (!up.ok && up.status !== 206) return new Response("Telegram file error", { status: 502, headers: cors() });
+  let up, path = "";
+  for (let attempt = 0; attempt < 2; attempt++) {   // a remembered address can stop working early, so ask Telegram for a new one once
+    let c = paths.get(fileId);
+    if (!c || Date.now() - c.t > 40 * 60000) {
+      const g = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fileId)}`)).json();
+      if (!g.ok) return new Response("Telegram could not find this file", { status: 502, headers: cors() });
+      c = { p: g.result.file_path, t: Date.now() }; paths.set(fileId, c);
+    }
+    up = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${c.p}`, { headers: h });
+    if (up.ok) { path = c.p; break; }
+    paths.delete(fileId);
+  }
+  if (!up.ok) return new Response("Telegram file error", { status: 502, headers: cors() });
   const out = new Headers(cors());
   for (const k of ["content-length", "content-range"]) if (up.headers.get(k)) out.set(k, up.headers.get(k));
   out.set("Accept-Ranges", "bytes");
-  out.set("Content-Type", TYPES[(c.p.split(".").pop() || "").toLowerCase()] || "audio/mpeg");
-  out.set("Cache-Control", "public, max-age=86400");
+  out.set("Content-Type", TYPES[(path.split(".").pop() || "").toLowerCase()] || "audio/mpeg");
+  out.set("Cache-Control", "public, max-age=2592000");   // the sound of a post does not change
   return new Response(up.body, { status: up.status, headers: out });
 }
 
@@ -129,9 +148,19 @@ async function getCategories(env, fresh = false) {
   const c = fresh ? await kvGetFresh(env, "categories", null) : await kvGet(env, "categories", null);
   return Array.isArray(c) && c.length ? c : CATEGORIES.slice();
 }
+// How often the most played songs were played. The app uses it to suggest popular mezmurs.
+let top = {}, topAt = 0;
+async function topPlays(env) {
+  if (Date.now() - topAt > 600000) {
+    topAt = Date.now();
+    try { const db = await activityDb(env); if (db) top = Object.fromEntries((await db.prepare("SELECT song, n FROM stat_plays WHERE day = '' ORDER BY n DESC LIMIT 200").all()).results.map((x) => [x.song, x.n])); }
+    catch (e) { console.error("D1", e); }
+  }
+  return top;
+}
 async function data(env) {
   const list = (await kvGet(env, "new", [])).map(({ fid, ...rest }) => rest);
-  return json({ new: list, edits: await kvGet(env, "edits", { songs: {}, artists: {} }), photos: await kvGet(env, "photos", {}), categories: await getCategories(env) }, 200, { "Cache-Control": "public, max-age=30" });
+  return json({ new: list, edits: await kvGet(env, "edits", { songs: {}, artists: {} }), photos: await kvGet(env, "photos", {}), categories: await getCategories(env), top: await topPlays(env) }, 200, { "Cache-Control": "public, max-age=30" });
 }
 async function photo(env, key) {
   const buf = env.MEZMUR_KV ? await env.MEZMUR_KV.get("photo:" + key, { type: "arrayBuffer" }) : null;
@@ -159,8 +188,23 @@ async function authUser(request, env) {
 }
 async function adminUser(request, env) {
   const u = await authUser(request, env);
+  return u && isAdmin(u, env) ? u : null;
+}
+function isAdmin(u, env) {
   const ids = (env.ADMIN_IDS || "").split(",").map((x) => x.trim()).filter(Boolean);
-  return u && ids.includes(String(u.id)) ? u : null;
+  return ids.includes(String(u.id));
+}
+// Everything the app needs to know about its listener, in one request when it opens.
+async function whoami(request, env) {
+  const u = await authUser(request, env);
+  if (!u) return json({ admin: false });
+  const quiet = (p) => p.catch((e) => { console.error("whoami", e); return null; });   // the app keeps its own copy when something is missing
+  const [artists, recent] = await Promise.all([quiet(userGet(env, u.id, "fav_artists")), quiet(recentPlays(env, u.id)), quiet(markOnline(env, "u:" + u.id))]);
+  return json({ admin: isAdmin(u, env), artists, recent });
+}
+async function recentPlays(env, uid) {
+  const db = await activityDb(env);
+  return db ? (await db.prepare("SELECT song, ts FROM stat_listens WHERE user = ?1 ORDER BY ts DESC LIMIT 60").bind(uid).all()).results : null;
 }
 async function adminEdit(request, env) {
   if (!(await adminUser(request, env))) return json({ error: "not admin" }, 403);
@@ -173,7 +217,7 @@ async function adminEdit(request, env) {
   if (Object.keys(c).length) ed.songs[id] = { ...(ed.songs[id] || {}), ...c };
   const ra = b.renameArtist;
   if (ra && typeof ra.from === "string" && typeof ra.to === "string") await renameArtist(env, ed, ra.from, ra.to);
-  await env.MEZMUR_KV.put("edits", JSON.stringify(ed));
+  await kvPut(env, "edits", JSON.stringify(ed));
   return json({ ok: true });
 }
 function cleanFields(f, cats) {
@@ -193,7 +237,7 @@ async function renameArtist(env, ed, from, to) {
   ed.artists[from] = to; delete ed.artists[to];
   for (const x of Object.values(ed.songs)) if (x.artist === from) x.artist = to;
   const photos = await kvGetFresh(env, "photos", {});
-  if (photos[from] && !photos[to]) { photos[to] = photos[from]; delete photos[from]; await env.MEZMUR_KV.put("photos", JSON.stringify(photos)); }
+  if (photos[from] && !photos[to]) { photos[to] = photos[from]; delete photos[from]; await kvPut(env, "photos", JSON.stringify(photos)); }
   return true;
 }
 async function adminRenameArtist(request, env) {
@@ -205,7 +249,7 @@ async function adminRenameArtist(request, env) {
     if (!Object.hasOwn(ed.artists, b.from)) return json({ error: "This name was already changed back" }, 404);
     delete ed.artists[b.from];
   } else if (typeof b.from !== "string" || typeof b.to !== "string" || b.from === UNK || !(await renameArtist(env, ed, b.from, b.to))) return json({ error: "Enter a different singer name" }, 400);
-  await env.MEZMUR_KV.put("edits", JSON.stringify(ed));
+  await kvPut(env, "edits", JSON.stringify(ed));
   return json({ ok: true, artists: ed.artists });
 }
 // Deletes songs from the app only; the Telegram posts stay. The mark in "edits" also covers songs that live in songs.json,
@@ -218,9 +262,9 @@ async function adminDelete(request, env) {
   if (!ids.size || ids.size > 3000) return json({ error: "Nothing to delete" }, 400);
   const ed = await kvGetFresh(env, "edits", { songs: {}, artists: {} }), list = await kvGetFresh(env, "new", []);
   for (const id of ids) ed.songs[id] = { hidden: true, deleted: true };
-  await env.MEZMUR_KV.put("edits", JSON.stringify(ed));
+  await kvPut(env, "edits", JSON.stringify(ed));
   const keep = list.filter((s) => !ids.has(String(s.id)));
-  if (keep.length < list.length) { await env.MEZMUR_KV.put("new", JSON.stringify(keep)); newMap = null; }
+  if (keep.length < list.length) { await kvPut(env, "new", JSON.stringify(keep)); newMap = null; }
   return json({ ok: true, deleted: ids.size });
 }
 async function adminBulk(request, env) {
@@ -232,7 +276,7 @@ async function adminBulk(request, env) {
   if (!ids.length || ids.length > 3000 || !Object.keys(c).length) return json({ error: "Nothing to change" }, 400);
   const ed = await kvGetFresh(env, "edits", { songs: {}, artists: {} });
   for (const id of ids) ed.songs[id] = { ...(ed.songs[id] || {}), ...c };
-  await env.MEZMUR_KV.put("edits", JSON.stringify(ed));
+  await kvPut(env, "edits", JSON.stringify(ed));
   return json({ ok: true, changed: ids.length });
 }
 async function adminPhoto(request, env, url) {
@@ -241,17 +285,14 @@ async function adminPhoto(request, env, url) {
   const artist = (url.searchParams.get("artist") || "").trim().slice(0, 100), buf = await request.arrayBuffer();
   if (!artist || buf.byteLength < 100 || buf.byteLength > 400000) return json({ error: "bad photo" }, 400);
   const photos = await kvGetFresh(env, "photos", {}), key = "p" + Date.now().toString(36);
-  await env.MEZMUR_KV.put("photo:" + key, buf);
+  await kvPut(env, "photo:" + key, buf);
   if (photos[artist]) await env.MEZMUR_KV.delete("photo:" + photos[artist]);
   photos[artist] = key;
-  await env.MEZMUR_KV.put("photos", JSON.stringify(photos));
+  await kvPut(env, "photos", JSON.stringify(photos));
   return json({ ok: true, key });
 }
 
 /* ---------------- admin categories ---------------- */
-async function getCategoriesRoute(env) {
-  return json({ categories: await getCategories(env) });
-}
 async function adminCreateCategory(request, env) {
   if (!(await adminUser(request, env))) return json({ error: "Admin access required" }, 403);
   if (!env.MEZMUR_KV) return json({ error: "KV not connected" }, 500);
@@ -263,7 +304,7 @@ async function adminCreateCategory(request, env) {
   const cats = await getCategories(env, true);
   if (cats.some((c) => c.toLowerCase() === name.toLowerCase())) return json({ error: "Category already exists" }, 409);
   cats.push(name);
-  await env.MEZMUR_KV.put("categories", JSON.stringify(cats));
+  await kvPut(env, "categories", JSON.stringify(cats));
   return json({ ok: true, categories: cats }, 201);
 }
 async function adminDeleteCategory(request, env, rawId) {
@@ -274,7 +315,7 @@ async function adminDeleteCategory(request, env, rawId) {
   const idx = cats.findIndex((c) => c === target || c.toLowerCase() === target.toLowerCase());
   if (idx < 0) return json({ error: "Category not found" }, 404);
   const removed = cats.splice(idx, 1)[0];
-  await env.MEZMUR_KV.put("categories", JSON.stringify(cats));
+  await kvPut(env, "categories", JSON.stringify(cats));
   let reassigned = 0;
   const ed = await kvGetFresh(env, "edits", { songs: {}, artists: {} });
   let edChanged = false;
@@ -285,7 +326,7 @@ async function adminDeleteCategory(request, env, rawId) {
       reassigned++;
     }
   }
-  if (edChanged) await env.MEZMUR_KV.put("edits", JSON.stringify(ed));
+  if (edChanged) await kvPut(env, "edits", JSON.stringify(ed));
   const list = await kvGetFresh(env, "new", []);
   let listChanged = false;
   for (const s of list) {
@@ -295,113 +336,115 @@ async function adminDeleteCategory(request, env, rawId) {
       reassigned++;
     }
   }
-  if (listChanged) await env.MEZMUR_KV.put("new", JSON.stringify(list));
+  if (listChanged) await kvPut(env, "new", JSON.stringify(list));
   return json({ ok: true, categories: cats, reassigned });
+}
+
+/* ---------------- what one listener saved: playlists and followed singers ----------------
+   Kept in D1, because KV allows only 1,000 writes a day and can return an old copy just after a change.
+   Lists saved in KV before that are read from there until the listener changes them; the KV copy stays as a backup. */
+async function userGet(env, uid, k) {
+  if (env.db) {
+    const db = await activityDb(env); if (!db) throw new Error("D1 not available");
+    const row = await db.prepare("SELECT v FROM user_data WHERE user = ?1 AND k = ?2").bind(+uid, k).first();
+    if (row) return JSON.parse(row.v);
+  }
+  return kvGetFresh(env, k + ":" + uid, []);
+}
+async function userPut(env, uid, k, v) {
+  if (!env.db) return kvPut(env, k + ":" + uid, JSON.stringify(v));
+  await env.db.prepare("INSERT INTO user_data VALUES (?1, ?2, ?3) ON CONFLICT DO UPDATE SET v = excluded.v").bind(+uid, k, JSON.stringify(v)).run();
 }
 
 /* ---------------- user playlists (strictly scoped by userId) ---------------- */
 async function requirePlaylistUser(request, env) {
-  if (!env.MEZMUR_KV) return { err: json({ error: "KV not connected" }, 500) };
   const u = await authUser(request, env);
   if (!u) return { err: json({ error: "Sign in via Telegram to use playlists" }, 401) };
-  return { uid: String(u.id), key: "playlists:" + String(u.id) };
+  return { uid: String(u.id) };
 }
 async function getPlaylists(request, env) {
-  const { err, key } = await requirePlaylistUser(request, env); if (err) return err;
-  return json({ playlists: await kvGetFresh(env, key, []) });
+  const { err, uid } = await requirePlaylistUser(request, env); if (err) return err;
+  return json({ playlists: await userGet(env, uid, "playlists") });
 }
 async function createPlaylist(request, env) {
-  const { err, uid, key } = await requirePlaylistUser(request, env); if (err) return err;
+  const { err, uid } = await requirePlaylistUser(request, env); if (err) return err;
   const b = await request.json().catch(() => ({}));
   const name = typeof b.name === "string" ? b.name.trim().replace(/\s+/g, " ") : "";
   if (!name || name.length > 60) return json({ error: "Playlist name must be 1–60 characters" }, 400);
-  const lists = await kvGetFresh(env, key, []);
+  const lists = await userGet(env, uid, "playlists");
+  if (lists.length >= 100) return json({ error: "You already have 100 playlists" }, 400);
   const now = Date.now();
   const playlist = { id: "pl_" + now.toString(36) + Math.random().toString(36).slice(2, 6), userId: uid, name, items: [], createdAt: now, updatedAt: now };
   lists.push(playlist);
-  await env.MEZMUR_KV.put(key, JSON.stringify(lists));
+  await userPut(env, uid, "playlists", lists);
   return json({ ok: true, playlist, playlists: lists }, 201);
 }
 async function renamePlaylist(request, env, id) {
-  const { err, uid, key } = await requirePlaylistUser(request, env); if (err) return err;
+  const { err, uid } = await requirePlaylistUser(request, env); if (err) return err;
   const b = await request.json().catch(() => ({}));
   const name = typeof b.name === "string" ? b.name.trim().replace(/\s+/g, " ") : "";
   if (!name || name.length > 60) return json({ error: "Playlist name must be 1–60 characters" }, 400);
-  const lists = await kvGetFresh(env, key, []);
+  const lists = await userGet(env, uid, "playlists");
   const p = lists.find((x) => x.id === id && (!x.userId || x.userId === uid));
   if (!p) return json({ error: "Playlist not found" }, 404);
   p.name = name; p.updatedAt = Date.now();
-  await env.MEZMUR_KV.put(key, JSON.stringify(lists));
+  await userPut(env, uid, "playlists", lists);
   return json({ ok: true, playlist: p, playlists: lists });
 }
 async function deletePlaylist(request, env, id) {
-  const { err, uid, key } = await requirePlaylistUser(request, env); if (err) return err;
-  const lists = await kvGetFresh(env, key, []);
+  const { err, uid } = await requirePlaylistUser(request, env); if (err) return err;
+  const lists = await userGet(env, uid, "playlists");
   const idx = lists.findIndex((x) => x.id === id && (!x.userId || x.userId === uid));
   if (idx < 0) return json({ error: "Playlist not found" }, 404);
   lists.splice(idx, 1);
-  await env.MEZMUR_KV.put(key, JSON.stringify(lists));
+  await userPut(env, uid, "playlists", lists);
   return json({ ok: true, playlists: lists });
 }
 async function addPlaylistItem(request, env, id) {
-  const { err, uid, key } = await requirePlaylistUser(request, env); if (err) return err;
+  const { err, uid } = await requirePlaylistUser(request, env); if (err) return err;
   const b = await request.json().catch(() => ({}));
   const mezmurId = String(b.mezmurId || "").trim();
-  if (!mezmurId) return json({ error: "mezmurId required" }, 400);
-  const lists = await kvGetFresh(env, key, []);
+  if (!/^\d{1,15}$/.test(mezmurId)) return json({ error: "mezmurId required" }, 400);
+  const lists = await userGet(env, uid, "playlists");
   const p = lists.find((x) => x.id === id && (!x.userId || x.userId === uid));
   if (!p) return json({ error: "Playlist not found" }, 404);
-  if (!p.items.includes(mezmurId)) { p.items.push(mezmurId); p.updatedAt = Date.now(); await env.MEZMUR_KV.put(key, JSON.stringify(lists)); }
+  if (p.items.length >= 1000) return json({ error: "This playlist is full (1,000 mezmurs)" }, 400);
+  if (!p.items.includes(mezmurId)) { p.items.push(mezmurId); p.updatedAt = Date.now(); await userPut(env, uid, "playlists", lists); }
   return json({ ok: true, playlists: lists });
 }
 async function removePlaylistItem(request, env, id, mezmurId) {
-  const { err, uid, key } = await requirePlaylistUser(request, env); if (err) return err;
-  const lists = await kvGetFresh(env, key, []);
+  const { err, uid } = await requirePlaylistUser(request, env); if (err) return err;
+  const lists = await userGet(env, uid, "playlists");
   const p = lists.find((x) => x.id === id && (!x.userId || x.userId === uid));
   if (!p) return json({ error: "Playlist not found" }, 404);
   const next = p.items.filter((x) => x !== String(mezmurId));
-  if (next.length !== p.items.length) { p.items = next; p.updatedAt = Date.now(); await env.MEZMUR_KV.put(key, JSON.stringify(lists)); }
+  if (next.length !== p.items.length) { p.items = next; p.updatedAt = Date.now(); await userPut(env, uid, "playlists", lists); }
   return json({ ok: true, playlists: lists });
 }
 
 /* ---------------- favorite artists ---------------- */
-async function getFavoriteArtists(request, env) {
-  if (!env.MEZMUR_KV) return json({ artists: [] });
+async function followArtist(request, env, artist, on) {
   const u = await authUser(request, env);
-  if (!u) return json({ error: "Sign in via Telegram to view favorites" }, 401);
-  return json({ artists: await kvGetFresh(env, "fav_artists:" + u.id, []) });
-}
-async function addFavoriteArtist(request, env, artistId) {
-  if (!env.MEZMUR_KV) return json({ error: "KV not connected" }, 500);
-  const u = await authUser(request, env);
-  if (!u) return json({ error: "Sign in via Telegram to favorite artists" }, 401);
-  const name = (artistId || "").trim().slice(0, 100);
+  if (!u) return json({ error: "Sign in via Telegram to follow singers" }, 401);
+  const name = artist.trim().slice(0, 100);
   if (!name) return json({ error: "Artist required" }, 400);
-  const key = "fav_artists:" + u.id;
-  const list = await kvGetFresh(env, key, []);
-  if (!list.includes(name)) { list.push(name); await env.MEZMUR_KV.put(key, JSON.stringify(list)); }
-  return json({ ok: true, artists: list });
-}
-async function removeFavoriteArtist(request, env, artistId) {
-  if (!env.MEZMUR_KV) return json({ error: "KV not connected" }, 500);
-  const u = await authUser(request, env);
-  if (!u) return json({ error: "Sign in via Telegram to manage favorites" }, 401);
-  const name = (artistId || "").trim();
-  const key = "fav_artists:" + u.id;
-  const list = (await kvGetFresh(env, key, [])).filter((x) => x !== name);
-  await env.MEZMUR_KV.put(key, JSON.stringify(list));
+  const old = await userGet(env, u.id, "fav_artists"), list = old.filter((x) => x !== name);
+  if (on) list.push(name);
+  if (list.length > 500) return json({ error: "You already follow 500 singers" }, 400);
+  if (old.includes(name) !== on) await userPut(env, u.id, "fav_artists", list);
   return json({ ok: true, artists: list });
 }
 
 /* ---------------- activity database (D1) ---------------- */
-let dbReady = null;
+const DB_VERSION = "tables2";   // change this name when a table is added below
+let dbReady = false;
 // Returns the database with its tables ready, or null when none is connected. The app keeps working without it.
 async function activityDb(env) {
   if (!env.db) return null;
-  if (!dbReady) dbReady = prepareDb(env);
-  try { await dbReady; return env.db; } catch (e) { dbReady = null; console.error("D1", e); return null; }
+  try { if (!dbReady) { await prepareDb(env); dbReady = true; } return env.db; } catch (e) { console.error("D1", e); return null; }
 }
 async function prepareDb(env) {
+  if (await env.db.prepare("SELECT k FROM stat_meta WHERE k = ?1").bind(DB_VERSION).first().catch(() => null)) return;
   await env.db.batch([
     // day '' holds the all-time total of a song
     "CREATE TABLE IF NOT EXISTS stat_plays (day TEXT, song INTEGER, n INTEGER NOT NULL, PRIMARY KEY (day, song)) WITHOUT ROWID",
@@ -409,8 +452,13 @@ async function prepareDb(env) {
     "CREATE TABLE IF NOT EXISTS stat_online (actor TEXT PRIMARY KEY, ts INTEGER NOT NULL) WITHOUT ROWID",
     "CREATE TABLE IF NOT EXISTS stat_listens (user INTEGER, ts INTEGER, song INTEGER, artist TEXT, category TEXT, seconds INTEGER, completed INTEGER, skipped INTEGER, replayed INTEGER, PRIMARY KEY (user, ts)) WITHOUT ROWID",
     "CREATE TABLE IF NOT EXISTS post_files (post TEXT PRIMARY KEY, fid TEXT NOT NULL) WITHOUT ROWID",
+    "CREATE TABLE IF NOT EXISTS user_data (user INTEGER, k TEXT, v TEXT NOT NULL, PRIMARY KEY (user, k)) WITHOUT ROWID",
     "CREATE TABLE IF NOT EXISTS stat_meta (k TEXT PRIMARY KEY)",
   ].map((q) => env.db.prepare(q)));
+  await copyOldNumbers(env);
+  await env.db.prepare("INSERT OR IGNORE INTO stat_meta VALUES (?1)").bind(DB_VERSION).run();
+}
+async function copyOldNumbers(env) {
   if (await env.db.prepare("SELECT k FROM stat_meta WHERE k = 'kv_copied'").first()) return;
   // One-time copy of the old numbers from KV, which are left there as a backup.
   const plays = [], listens = [], counts = env.MEZMUR_KV ? await kvGetFresh(env, "play_counts", {}) : {};
@@ -453,33 +501,25 @@ async function logListenEvent(request, env) {
   if (!/^\d+$/.test(mezmurId)) return json({ error: "Invalid mezmurId" }, 400);
   const artist = typeof b.artist === "string" ? b.artist.trim().slice(0, 100) : "";
   const category = typeof b.category === "string" ? b.category.trim().slice(0, 80) : "";
-  const eventType = ["start", "progress", "complete", "skip", "replay"].includes(b.eventType) ? b.eventType : "start";
-  const durationSeconds = Math.max(0, Math.min(7200, Number(b.durationSeconds) || 0));
-  const completed = !!b.completed || eventType === "complete";
-  const skipped = !!b.skipped || eventType === "skip";
-  const replayed = !!b.replayed || eventType === "replay";
+  if (b.eventType !== "start" && b.eventType !== "replay") return json({ ok: true, counted: false });
   const now = Date.now();
-  const actor = actorIdOf(request, u);
-
-  // shortcut: old history rows are kept (only the newest 200 per listener are read), delete old ones if the database gets big
-  if (u) await db.prepare("INSERT OR IGNORE INTO stat_listens VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)").bind(u.id, now, +mezmurId, artist, category, durationSeconds, +completed, +skipped, +replayed).run();
-
-  let counted = false;
-  if (eventType === "start" || eventType === "replay") {
-    // The same listener counts once per 30 seconds for a song: the update changes nothing when the last play is newer than that.
-    const r = await db.prepare("INSERT INTO stat_recent VALUES (?1, ?2, ?3) ON CONFLICT DO UPDATE SET ts = excluded.ts WHERE excluded.ts - ts >= 30000").bind(actor, +mezmurId, now).run();
-    counted = r.meta.changes > 0;
-    if (counted) await db.prepare("INSERT INTO stat_plays VALUES ('', ?1, 1), (?2, ?1, 1) ON CONFLICT DO UPDATE SET n = n + 1").bind(+mezmurId, dayKey(now)).run();
-  }
+  // The same listener counts once per 30 seconds for a song: the update changes nothing when the last play is newer than that.
+  const r = await db.prepare("INSERT INTO stat_recent VALUES (?1, ?2, ?3) ON CONFLICT DO UPDATE SET ts = excluded.ts WHERE excluded.ts - ts >= 30000").bind(actorIdOf(request, u), +mezmurId, now).run();
+  const counted = r.meta.changes > 0;
+  if (counted) await db.batch([
+    db.prepare("INSERT INTO stat_plays VALUES ('', ?1, 1), (?2, ?1, 1) ON CONFLICT DO UPDATE SET n = n + 1").bind(+mezmurId, dayKey(now)),
+    // shortcut: old history rows are kept (only the newest 60 per listener are read), delete old ones if the database gets big
+    ...(u ? [db.prepare("INSERT OR IGNORE INTO stat_listens VALUES (?1, ?2, ?3, ?4, ?5, 0, 0, 0, ?6)").bind(u.id, now, +mezmurId, artist, category, +(b.eventType === "replay"))] : []),
+  ]);
   return json({ ok: true, counted });
 }
 
-/* ---------------- personalized suggestions ---------------- */
+/* ---------------- all songs, for finding duplicates and the spelling of a singer ---------------- */
 async function getCatalog(env) {
   if (!catalog || Date.now() - catalogAt > 300000) {
     const songsUrl = env.SONGS_URL || (env.FILES_URL ? env.FILES_URL.replace(/files\.json(\?.*)?$/, "songs.json") : "https://mikiyastefera2-art.github.io/Mezmur/songs.json");
     try {
-      const r = await fetch(songsUrl);
+      const r = await fetch(songsUrl, { cf: { cacheTtl: 300, cacheEverything: true } });
       if (r.ok) { const d = await r.json(); if (Array.isArray(d.songs)) { catalog = d.songs; catalogAt = Date.now(); } }
     } catch {}
   }
@@ -498,73 +538,16 @@ async function getCatalog(env) {
     return x;
   }).filter((x) => !x.hidden);
 }
-let totals = {}, totalsAt = 0;
-async function getSuggested(request, env, url) {
-  const limit = Math.max(1, Math.min(30, parseInt(url.searchParams.get("limit") || "12", 10) || 12));
-  const songs = await getCatalog(env);
-  const db = await activityDb(env);
-  const u = await authUser(request, env);
-  let hist = [];
-  // Suggestions still work, just less personal, when D1 has reached its daily limit.
-  try {
-    if (db && Date.now() - totalsAt > 300000) { totals = Object.fromEntries((await db.prepare("SELECT song, n FROM stat_plays WHERE day = ''").all()).results.map((x) => [x.song, x.n])); totalsAt = Date.now(); }
-    if (u && db) hist = (await db.prepare("SELECT song AS mezmurId, ts, artist, category, completed, skipped, replayed FROM stat_listens WHERE user = ?1 ORDER BY ts DESC LIMIT 200").bind(u.id).all()).results;
-  } catch (e) { console.error("D1", e); }
-  const favArtists = new Set(u && env.MEZMUR_KV ? await kvGetFresh(env, "fav_artists:" + u.id, []) : []);
-  const personalized = favArtists.size > 0 || hist.length >= 2;
-  const now = Date.now();
-
-  const artistScore = {}, catScore = {}, recentSongTs = {}, plays24h = {};
-  for (const a of favArtists) artistScore[a] = (artistScore[a] || 0) + 5.0;
-  for (const ev of hist) {
-    const ageDays = Math.max(0, (now - (ev.ts || now)) / 86400000);
-    const decay = Math.exp(-ageDays / 14);
-    const w = (ev.completed || ev.replayed ? 1.6 : ev.skipped ? -0.9 : 0.6) * decay;
-    if (ev.artist && ev.artist !== UNK) artistScore[ev.artist] = (artistScore[ev.artist] || 0) + w;
-    if (ev.category) catScore[ev.category] = (catScore[ev.category] || 0) + w * 0.7;
-    const sid = String(ev.mezmurId);
-    if (!recentSongTs[sid] || ev.ts > recentSongTs[sid]) recentSongTs[sid] = ev.ts;
-    if (now - (ev.ts || 0) < 86400000 && !ev.skipped) plays24h[sid] = (plays24h[sid] || 0) + 1;
-  }
-
-  const times = songs.map((s) => Date.parse(s.date) || 0), newest = Math.max(1, ...times), oldest = Math.min(newest - 1, ...times.filter(Boolean));
-  const ranked = songs.map((s, i) => {
-    const sid = String(s.id);
-    const totalPlays = totals[sid] || 0;
-    const recency = Math.max(0, (times[i] - oldest) / (newest - oldest));
-    let score = Math.log1p(totalPlays) * 0.6 + recency * 0.8;
-    let reason = totalPlays > 0 ? "Popular" : "Recently added";
-    if (personalized) {
-      const aSc = artistScore[s.artist] || 0;
-      const cSc = s.category ? (catScore[s.category] || 0) : 0;
-      score += aSc * 2.5 + cSc * 1.4;
-      if (favArtists.has(s.artist)) reason = "Favorite singer";
-      else if (aSc > 1) reason = "Because you listen to " + s.artist;
-      else if (cSc > 1 && s.category) reason = "Matches " + s.category.replace(/^\S+\s*/, "");
-      if (recentSongTs[sid] && now - recentSongTs[sid] < 30 * 60000) score -= 12;
-      if ((plays24h[sid] || 0) >= 3) score -= 6;
-    } else {
-      score = Math.log1p(totalPlays) * 2.0 + recency * 1.2;
-    }
-    return { id: s.id, title: s.title, artist: s.artist, category: s.category || "", dur: s.dur || 0, reason, score };
-  }).sort((a, b) => b.score - a.score);
-
-  // One mezmur from each singer
-  const seen = new Set(), picks = [];
-  for (const s of ranked) {
-    const k = singerKey(s.artist);
-    if (seen.has(k)) continue;
-    seen.add(k); picks.push(s);
-    if (picks.length === limit) break;
-  }
-  return json({ suggestions: picks, personalized });
-}
-
 /* ---------------- presence & admin analytics ---------------- */
+// The app says it is open when it starts and every 5 minutes, so "online" means seen in the last 6 minutes.
+const ONLINE = 6 * 60000;
+async function markOnline(env, actor) {
+  const db = await activityDb(env);
+  if (db) await db.prepare("INSERT INTO stat_online VALUES (?1, ?2) ON CONFLICT DO UPDATE SET ts = excluded.ts").bind(actor, Date.now()).run();
+}
 async function presenceHeartbeat(request, env) {
-  const db = await activityDb(env), now = Date.now();
-  if (db) await db.prepare("INSERT INTO stat_online VALUES (?1, ?2) ON CONFLICT DO UPDATE SET ts = excluded.ts").bind(actorIdOf(request, await authUser(request, env)), now).run();
-  return json({ ok: true, ts: now });
+  await markOnline(env, actorIdOf(request, await authUser(request, env)));
+  return json({ ok: true, ts: Date.now() });
 }
 async function adminAnalytics(request, env) {
   if (!(await adminUser(request, env))) return json({ error: "Admin access required" }, 403);
@@ -572,14 +555,14 @@ async function adminAnalytics(request, env) {
   if (!db) return json({ error: "The D1 database is not connected or has reached its daily limit" }, 503);
   const now = Date.now(), min = 60000, d7 = dayKey(now - 6 * 86400000), d30 = dayKey(now - 29 * 86400000);
   const [, , online, songs, days] = (await db.batch([
-    db.prepare("DELETE FROM stat_online WHERE ts < ?1").bind(now - 10 * min),
+    db.prepare("DELETE FROM stat_online WHERE ts < ?1").bind(now - ONLINE),
     db.prepare("DELETE FROM stat_recent WHERE ts < ?1").bind(now - min),
-    db.prepare("SELECT count(*) AS active5m, coalesce(sum(ts >= ?1), 0) AS active3m FROM stat_online WHERE ts >= ?2").bind(now - 3 * min, now - 5 * min),
+    db.prepare("SELECT count(*) AS now FROM stat_online"),
     db.prepare("SELECT song, sum(iif(day = '', n, 0)) AS total, sum(iif(day >= ?1, n, 0)) AS plays7d, sum(iif(day >= ?2, n, 0)) AS plays30d FROM stat_plays WHERE day = '' OR day >= ?2 GROUP BY song").bind(d7, d30),
     db.prepare("SELECT day, sum(n) AS n FROM stat_plays WHERE day >= ?1 GROUP BY day").bind(d30),
   ])).map((r) => r.results);
   const plays = Object.fromEntries(songs.map(({ song, ...p }) => [song, p])), daily = Object.fromEntries(days.map((x) => [x.day, x.n]));
-  return json({ online: { ...online[0], windowMinutes: 3 }, plays, daily, today: dayKey(now), version: VERSION, generatedAt: now });
+  return json({ online: online[0], plays, daily, today: dayKey(now), version: VERSION, generatedAt: now });
 }
 
 /* ---------------- multi-channel & deduplication ---------------- */
@@ -600,7 +583,7 @@ async function adminAddChannel(request, env) {
   const ch = normChannel((b.channel || "").replace(/^https?:\/\/t\.me\//i, "").split("/")[0]);
   if (!ch || !/^[a-z0-9_]{4,64}$/.test(ch)) return json({ error: "Enter a valid channel username (e.g. my_mezmur_channel)" }, 400);
   const list = await kvGetFresh(env, "channels", []);
-  if (!list.includes(ch) && ch !== CHANNEL) { list.push(ch); await env.MEZMUR_KV.put("channels", JSON.stringify(list)); }
+  if (!list.includes(ch) && ch !== CHANNEL) { list.push(ch); await kvPut(env, "channels", JSON.stringify(list)); }
   return json({ ok: true, channels: await getChannels(env, true) });
 }
 async function adminRemoveChannel(request, env, rawName) {
@@ -609,7 +592,7 @@ async function adminRemoveChannel(request, env, rawName) {
   const ch = normChannel(rawName);
   if (ch === CHANNEL) return json({ error: "Cannot remove primary channel" }, 400);
   const list = (await kvGetFresh(env, "channels", [])).filter((x) => normChannel(x) !== ch);
-  await env.MEZMUR_KV.put("channels", JSON.stringify(list));
+  await kvPut(env, "channels", JSON.stringify(list));
   return json({ ok: true, channels: await getChannels(env, true) });
 }
 async function adminDedupe(request, env) {
@@ -620,7 +603,7 @@ async function adminDedupe(request, env) {
   if (!hideIds.length) return json({ error: "No duplicate IDs provided" }, 400);
   const ed = await kvGetFresh(env, "edits", { songs: {}, artists: {} });
   for (const id of hideIds) ed.songs[id] = { ...(ed.songs[id] || {}), hidden: true };
-  await env.MEZMUR_KV.put("edits", JSON.stringify(ed));
+  await kvPut(env, "edits", JSON.stringify(ed));
   return json({ ok: true, hidden: hideIds.length });
 }
 
@@ -754,7 +737,7 @@ async function importSave(request, env) {
   if (list.length < (Number(b.expect) || 0)) return json({ error: "Storage is still catching up", wait: true }, 409);
   const have = new Set(list.map((x) => x.id)); let added = 0;
   for (const o of songs) if (!have.has(o.id)) { have.add(o.id); list.push(o); added++; }
-  try { await env.MEZMUR_KV.put("new", JSON.stringify(list)); }
+  try { await kvPut(env, "new", JSON.stringify(list)); }
   catch (e) { return json({ error: "Cloudflare did not save the songs (" + String(e.message || e).slice(0, 120) + "). The free plan has a daily limit; try again later." }, 507); }
   newMap = null;
   return json({ ok: true, added, total: list.length });
@@ -798,7 +781,7 @@ async function upsertSongWithDedupe(env, s) {
   const sameIdIdx = list.findIndex((x) => x.id === s.id);
   if (sameIdIdx >= 0) {
     list[sameIdIdx] = { ...list[sameIdIdx], ...s };
-    await env.MEZMUR_KV.put("new", JSON.stringify(list));
+    await kvPut(env, "new", JSON.stringify(list));
     newMap = null;
     return "updated";
   }
@@ -812,12 +795,12 @@ async function upsertSongWithDedupe(env, s) {
       if (!kvDup.category && s.category) { kvDup.category = s.category; changed = true; }
       if (kvDup.artist === UNK && s.artist !== UNK) { kvDup.artist = s.artist; changed = true; }
       if (!kvDup.fuid && s.fuid) { kvDup.fuid = s.fuid; changed = true; }
-      if (changed) { await env.MEZMUR_KV.put("new", JSON.stringify(list)); newMap = null; }
+      if (changed) { await kvPut(env, "new", JSON.stringify(list)); newMap = null; }
     }
     return changed ? "enriched" : "duplicate";
   }
   list.push(s);
-  await env.MEZMUR_KV.put("new", JSON.stringify(list));
+  await kvPut(env, "new", JSON.stringify(list));
   newMap = null;
   return "added";
 }
