@@ -1,13 +1,13 @@
 /* Admin page. index.html loads this file only when an admin opens the Admin tab. */
 (() => {
   document.head.appendChild(document.createElement('style')).textContent = `
-#adminX{--bar:#A63A58;max-width:900px;margin:0 auto;padding-top:var(--tg-top,0px)}
-html[data-theme="night"] #adminX{--bar:#D05A7B}
+#adminX{--bar:#4557C4;max-width:900px;margin:0 auto;padding:0}
+html[data-theme="night"] #adminX{--bar:#7F90F0}
 #adminX h1{font-family:"Noto Serif Ethiopic",serif;font-size:24px}
 #adminX h2{font-size:17px;margin:24px 0 8px;line-height:1.5}
 #adminX .nav{display:flex;gap:8px;overflow-x:auto;margin:8px -16px 14px;padding:2px 16px;scrollbar-width:none}
 #adminX .nav button,.a-btn{flex:none;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--s2);font-weight:600;font-size:14px}
-#adminX .nav button.on,.a-btn.main{background:#6D1A36;border-color:#6D1A36;color:#fff}
+#adminX .nav button.on,.a-btn.main{background:var(--pri);border-color:var(--pri);color:var(--on)}
 .a-btn:disabled{opacity:.5;cursor:default}
 .a-card{border:1px solid var(--line);border-radius:14px;background:var(--s1);padding:14px;margin-bottom:12px}
 .a-note{color:var(--mu);font-size:14px;line-height:1.6}.a-note+.a-note{margin-top:6px}
@@ -23,15 +23,15 @@ html[data-theme="night"] #adminX{--bar:#D05A7B}
 .a-row b,.a-row small{display:block;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .a-row b{font-weight:600}.a-row small{color:var(--mu);font-size:13px}.a-row .n{font-variant-numeric:tabular-nums;font-weight:600}
 .a-row .art{width:44px;height:44px;border-radius:50%}
-.a-row input[type=checkbox],.a-chk input{width:22px;height:22px;accent-color:#6D1A36;flex:none}
+.a-row input[type=checkbox],.a-chk input{width:22px;height:22px;accent-color:var(--pri);flex:none}
 .a-row .tick{display:grid;place-items:center;width:44px;height:44px;margin-left:-10px;flex:none}
 .a-chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:14px}
 .a-bulk{position:sticky;top:0;z-index:3;padding:10px 0;background:var(--bg);border-bottom:1px solid var(--line)}
 .a-bulk .a-f{margin:6px 0 0}
-.a-msg{min-height:22px;font-size:14px;color:var(--gold2);line-height:1.6}
+.a-msg{min-height:22px;font-size:14px;color:var(--acc);line-height:1.6}
 .a-prog{height:8px;border-radius:4px;background:var(--track);overflow:hidden;margin:10px 0}.a-prog i{display:block;height:100%;background:var(--bar);transform-origin:left;transform:scaleX(0)}
 .a-ch{position:relative;margin-top:8px}.a-ch svg{display:block;width:100%;height:150px;overflow:visible}
-.a-ch rect.b{fill:var(--bar)}.a-ch rect.h{fill:transparent}.a-ch rect.h:focus-visible{outline:2px solid var(--gold2)}.a-ch g:hover .b,.a-ch g:focus-within .b{opacity:.7}.a-ch line{stroke:var(--line)}.a-ch text{fill:var(--mu);font-size:12px}
+.a-ch rect.b{fill:var(--bar)}.a-ch rect.h{fill:transparent}.a-ch rect.h:focus-visible{outline:2px solid var(--acc)}.a-ch g:hover .b,.a-ch g:focus-within .b{opacity:.7}.a-ch line{stroke:var(--line)}.a-ch text{fill:var(--mu);font-size:12px}
 .a-tip{position:absolute;top:-6px;pointer-events:none;background:var(--tx);color:var(--bg);font-size:13px;padding:4px 10px;border-radius:8px;white-space:nowrap;transform:translateX(-50%)}
 .a-ch+details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mu);font-size:14px}
 .a-tbl{width:100%;font-size:14px;border-collapse:collapse}.a-tbl td{padding:6px 0;border-bottom:1px solid var(--line)}.a-tbl td+td{text-align:right}
