@@ -312,7 +312,7 @@ body:not(.playing) #cover{transform:scale(.94)}
 
 <script>
 /* The song list is loaded from songs.json (made from your channel export with convert.py). */
-const DATA_V = 6;               // change this number when you upload a new songs.json or lyrics.json
+const DATA_V = 7;               // change this number when you upload a new songs.json or lyrics.json
 const UNK = 'ያልታወቀ ዘማሪ';
 const STREAM = 'https://mezmur-stream.mikotefera2.workers.dev';   // paste your streaming address here, for example 'https://mezmur-stream.yourname.workers.dev'
 function srcOf(s){ return s.audio || ((STREAM && !s._bad) ? STREAM + '/a/' + s.id : ''); }
@@ -378,7 +378,12 @@ const LOOKS = [   // word in the category name, colour, icon
   [/ቅዱሳን/, '#34449F', HOLD+'<circle cx="12" cy="9" r="3"/><circle cx="12" cy="9" r="6.5"/><path d="M4.5 21c.8-3.4 3.6-4.5 7.5-4.5s6.7 1.1 7.5 4.5"/></svg>'],
   [/ንግስ|ንግሥ/, '#0F6466', HOLD+'<path d="M12 2v5M10.2 3.8h3.6M3.5 13L12 7l8.5 6M6 11.5V21h12v-9.5M10 21v-4a2 2 0 014 0v4"/></svg>'],
   [/ሠርግ|ሰርግ/, '#85306A', HOLD+'<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg>'],
-  [/ወቅታዊ/, '#2F6A3C', HOLD+'<rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.5v5M9.8 14.5h4.4"/></svg>']
+  [/ወቅታዊ/, '#2F6A3C', HOLD+'<rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.5v5M9.8 14.5h4.4"/></svg>'],
+  [/ምንባብ/, '#6A5312', HOLD+'<path d="M12 6.5C9.5 4.8 6.5 4.5 3.5 5v13.5c3-.5 6-.2 8.5 1.5 2.5-1.7 5.5-2 8.5-1.5V5c-3-.5-6-.2-8.5 1.5zM12 6.5V20"/></svg>'],
+  [/ሕማማት/, '#7A2338', HOLD+'<path d="M12 3v18M6.5 8.5h11"/></svg>'],
+  [/መተት/, '#43505F', HOLD+'<path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v6H5a1 1 0 01-1-1zM20 14h-3v6h2a1 1 0 001-1z"/></svg>'],
+  [/ወረብ/, '#86401C', HOLD+'<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v9c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 9l4.5 9.5M19 9l-4.5 9.5"/></svg>'],
+  [/ጾም/, '#54407A', HOLD+'<rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>']
 ];
 function theme(cat, name){ const l = LOOKS.find(x => x[0].test(cat || '')); return l ? [l[1], l[2]] : [tone(name), EMB]; }
 function initial(el, name){ el.style.background = tone(name); el.textContent = name[0]; }
@@ -394,7 +399,7 @@ function avatar(el, url, fallback){
 }
 
 const FAV = '♥ Favorites';
-const CATS = ['All','👏 የቸብቸቦ መዝሙራት','🎻 የበገና መዝሙራት','👑 የቅዱሳን መዝሙራት','⛪️ የንግስ መዝሙራት','💍 የሠርግ መዝሙራት','🌦 ወቅታዊ መዝሙራት', FAV];
+const CATS = ['All','👏 የቸብቸቦ መዝሙራት','🎻 የበገና መዝሙራት','👑 የቅዱሳን መዝሙራት','⛪️ የንግስ መዝሙራት','💍 የሠርግ መዝሙራት','🌦 ወቅታዊ መዝሙራት','📖 ምንባብና ጸሎት','✝️ ሕማማት','🎧 መተት','🥁 ወረብ','🗓 የዐቢይ ጾም ሳምንታት', FAV];
 let shown = 60, lastKey = '';
 let tab = 'songs', cat = 'All', artist = null, cur = -1, shuffle = false, repeat = false, view = [];
 let favs = new Set();
@@ -776,7 +781,7 @@ document.addEventListener('DOMContentLoaded', init);
 <script>
 (() => {
   const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls || ''; e.innerHTML = html || ''; return e; };
-  const clean = t => t.replace(/(👏|🎻|👑|⛪️|⛪|💍|🌦)\s*/g, '');
+  const clean = t => t.replace(/(?!♥)\p{Extended_Pictographic}\uFE0F?\s*/gu, '');
   const box = $('homeX'), feat = $('feat'), tabs = $('tabs');
   let last = {}; try { last = JSON.parse(localStorage.getItem('last') || '{}'); } catch(e){}
   const save = () => { try { localStorage.setItem('last', JSON.stringify(last)); } catch(e){} };
@@ -853,7 +858,7 @@ document.addEventListener('DOMContentLoaded', init);
       const n = SONGS.filter(s => s.category === k).length; if (!n) return;
       const t = theme(k), b = el('button', 'tile', t[1] + '<span><b></b><small></small></span>'); b.style.background = t[0];
       b.querySelector('b').textContent = clean(k).replace(' መዝሙራት', '').replace(/^የ/, '');
-      b.querySelector('small').textContent = n + ' መዝሙራት';
+      b.querySelector('small').textContent = n + (/መዝሙራት/.test(k) ? ' መዝሙራት' : ' ክፍሎች');
       b.onclick = () => go('songs', k); g.appendChild(b);
     });
     g.classList.toggle('two', g.children.length % 3 === 1);
