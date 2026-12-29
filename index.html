@@ -5,8 +5,10 @@
 <title>Mezmur</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;500;600;700&family=Noto+Serif+Ethiopic:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
-<meta name="theme-color" content="#F5F7FC">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400..700&family=Noto+Serif+Ethiopic:wght@600..700&display=swap">
+<link rel="preconnect" href="https://mezmur-stream.mikotefera2.workers.dev" crossorigin>
+<meta name="theme-color" content="#F3F6F1">
 <script>
 /* Day or night: the listener's own choice, else what Telegram uses, else what the phone uses */
 function autoTheme(){
@@ -18,17 +20,18 @@ document.documentElement.setAttribute('data-theme', autoTheme());
 </script>
 <style>
 /* ---------- Colours. Every colour that differs between day and night lives here. ---------- */
-:root{--bg:#F5F7FC;--s1:#FFFFFF;--s2:#E8ECF7;--tx:#151B38;--mu:#545C7D;--acc:#2C3C9C;--pri:#2C3C9C;--on:#FFFFFF;--line:#151B381f;--track:#151B3829;--card:#26348C;--tint:.2;--shade:0 10px 30px #151B3826;color-scheme:light;
-  --gold:#F2C462;--ink:#1A1F3D;--serif:"Noto Serif Ethiopic","Noto Sans Ethiopic",serif;--ly:20px;
+/* Juniper and beeswax: the green of the trees around our churches, and the light of a wax candle. --rub is the red ink that marks a chorus. */
+:root{--bg:#F3F6F1;--s1:#FFFFFF;--s2:#E3EAE1;--tx:#14211B;--mu:#4F5E56;--acc:#1D5746;--pri:#1D5746;--on:#FFFFFF;--line:#14211B1f;--track:#14211B2b;--card:#1B4B3C;--tint:.2;--rub:#9B2D22;--shade:0 10px 28px #14211B24;color-scheme:light;
+  --gold:#E8BF6C;--ink:#17211B;--soft:#CFE0D6;--serif:"Noto Serif Ethiopic","Noto Sans Ethiopic",serif;--ly:20px;
   --st:var(--tg-top,env(safe-area-inset-top,0px));--sb:max(env(safe-area-inset-bottom,0px),var(--tg-bottom,0px));--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
   --weave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none' stroke='%23fff' stroke-opacity='.09' stroke-width='1.5'%3E%3Cpath d='M0 24L24 0l24 24-24 24zM12 24l12-12 12 12-12 12zM0 0l12 12M48 0L36 12M0 48l12-12M48 48L36 36'/%3E%3C/svg%3E")}
-[data-theme="night"]{--bg:#0F1329;--s1:#191F3C;--s2:#242B4D;--tx:#ECEFFA;--mu:#A7AFCF;--acc:#F2C462;--pri:#F2C462;--on:#1A1F3D;--line:#ECEFFA1f;--track:#ECEFFA33;--card:#25317F;--tint:.6;--shade:0 10px 30px #0007;color-scheme:dark}
+[data-theme="night"]{--bg:#0C1411;--s1:#15201B;--s2:#20302A;--tx:#E9F0EA;--mu:#A2B3A9;--acc:#E8BF6C;--pri:#E8BF6C;--on:#17211B;--line:#E9F0EA1f;--track:#E9F0EA33;--card:#1A4537;--tint:.55;--rub:#F29A86;--shade:0 10px 30px #0008;color-scheme:dark}
 
 /* ---------- Base ---------- */
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{height:var(--tg-vh,100dvh);min-height:100%;overflow:hidden}
-body{background:var(--bg);color:var(--tx);font:16px/1.55 "Inter","Noto Sans Ethiopic",system-ui,sans-serif}
+body{background:var(--bg);color:var(--tx);font:16px/1.55 "Noto Sans Ethiopic",system-ui,sans-serif}
 body::before{content:"";position:fixed;inset:0 0 auto;height:var(--st);background:var(--bg);z-index:3}   /* keeps scrolled text out from under Telegram's own buttons */
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;transition:transform .15s,background-color .2s,color .2s}
 button:active{transform:scale(.96)}
@@ -43,10 +46,10 @@ svg.st{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-
 .pill2 svg{width:20px;height:20px}
 .pill2.on{border-color:var(--acc);color:var(--acc)}
 .tgbtn{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;margin-top:12px;border-radius:14px;background:var(--pri);color:var(--on);font-weight:700}
-.art{position:relative;flex:none;display:grid;place-items:center;overflow:hidden;width:52px;height:52px;border-radius:12px;color:#F7D58A}
+.art{position:relative;flex:none;display:grid;place-items:center;overflow:hidden;width:52px;height:52px;border-radius:12px;color:#F3DCA6}
 .art svg{width:54%;height:54%}.art svg[stroke]{fill:none}
 .art.round{border-radius:50%}
-.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.art img.soon{opacity:0}
 .t{flex:1;min-width:0}
 .t b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;line-height:1.45}
 .t small{display:block;color:var(--mu);font-size:13px;line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -68,11 +71,11 @@ h1{font:700 25px/1.4 var(--serif)}
 #q::placeholder{color:var(--mu);opacity:1}
 #clr{visibility:hidden}#clr.show{visibility:visible}
 #feat,#homeX,#recent{display:none}body.home #feat,body.home #homeX,body.home #recent{display:block}
-body.home .sticky{display:none}
+body.home .sticky,body.minep .sticky,body.minep #plOpen{display:none}
 #cont{position:relative;display:flex;align-items:center;gap:16px;width:100%;padding:16px;border-radius:24px;text-align:left;color:#fff;background:var(--weave),var(--card);box-shadow:var(--shade)}
 #cont .art{width:104px;height:104px;border-radius:18px}#cont .art:not(.photo){background:#ffffff1f!important}
 #cont b{font:700 19px/1.5 var(--serif)}
-#cont small{color:#D5DBF7;font-size:14px}#cont .kick{color:var(--gold);font-weight:600;font-size:13px}
+#cont small{color:var(--soft);font-size:14px}#cont .kick{color:var(--gold);font-weight:600;font-size:13px}
 #cont .go{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--gold);color:var(--ink)}#cont .go svg{width:28px;height:28px}
 #cBar{display:block;height:4px;border-radius:2px;margin-top:10px;background:#ffffff40;overflow:hidden}#cBar i{display:block;height:100%;background:var(--gold);transform:scaleX(var(--p,0));transform-origin:left}
 .hd{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-top:18px}
@@ -86,7 +89,7 @@ h2,#recent{font:700 19px/1.5 var(--serif)}#recent{margin-top:26px}
 .tile b,.tile small{display:block;line-height:1.45}.tile b{font-size:15px;overflow-wrap:anywhere}.tile small{font-size:12.5px}
 .sug-list,.singers{display:flex;gap:14px;overflow-x:auto;margin:4px calc(-16px - var(--sr)) 0 calc(-16px - var(--sl));padding:4px 16px;scroll-padding:16px;scroll-snap-type:x proximity;scrollbar-width:none}
 .sug-list::-webkit-scrollbar,.singers::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
-.sug-list{min-height:214px}
+.hd{margin-top:22px}
 .sug-card{flex:none;width:140px;text-align:left;display:flex;flex-direction:column;scroll-snap-align:start}
 .sug-card .art{width:140px;height:140px;border-radius:18px;margin-bottom:8px}
 .sug-card .art:not(.photo)::before{content:"";position:absolute;inset:0;background:var(--weave)}
@@ -117,14 +120,20 @@ body:not(.playing) .eq i{animation-play-state:paused}
 @keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:none}}
 .empty{color:var(--mu);text-align:center;padding:36px 12px}
 .more{display:block;margin:16px auto}
+.ghost{height:52px;margin:8px 0;border-radius:14px;background:linear-gradient(90deg,var(--s2) 52px,transparent 52px 64px,var(--s2) 64px);opacity:.7;animation:ghost 1.4s ease-in-out infinite alternate}
+@keyframes ghost{to{opacity:.35}}
+.date{color:var(--mu);font-size:14px;margin:-6px 0 4px}.date b{color:var(--acc);font-weight:600}
+.wide{width:100%;margin-top:20px;min-height:52px}
+#mine[hidden]{display:none}#mine .mu{font-size:14px;margin-bottom:6px}
 
 /* ---------- Mini player and tabs ---------- */
 #mini{position:fixed;left:calc(10px + var(--sl));right:calc(10px + var(--sr));bottom:calc(74px + var(--sb));z-index:4;height:64px;display:none;align-items:center;gap:10px;padding:0 6px 0 8px;border-radius:18px;overflow:hidden;cursor:pointer;color:#fff;background:var(--card);box-shadow:var(--shade)}
-#mini .art{width:48px;height:48px}#mini small{color:#D5DBF7}#mini .t b{-webkit-line-clamp:1;font-size:15px}
+#mini .art{width:48px;height:48px}#mini small{color:var(--soft)}#mini .t b{-webkit-line-clamp:1;font-size:15px}
 #mini .icb{color:#fff}#mPlay{background:var(--gold);color:var(--ink)!important}
-#mBar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--gold)}
+#mBar{position:absolute;left:0;right:0;bottom:0;height:3px;transform:scaleX(0);transform-origin:left;background:var(--gold)}
 #tabs{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;padding:6px var(--sr) calc(8px + var(--sb)) var(--sl);background:var(--s1);border-top:1px solid var(--line)}
 #tabs button{flex:1;min-width:0;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;line-height:1.35;color:var(--mu)}
+#tabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #tabs button svg{width:44px;padding:0 10px;height:26px;border-radius:13px}
 #tabs button.on{color:var(--acc);font-weight:700}#tabs button.on svg{background:var(--s2)}
 
@@ -153,7 +162,7 @@ body:not(.playing) #cover{transform:scale(.94)}
 #lyr,.sidelyr{font:600 var(--ly)/1.8 var(--serif);overflow-wrap:break-word}
 .stz{margin-bottom:1.5em}
 .stz .in{padding-left:1em;border-left:3px solid var(--acc)}   /* lines the post itself sets apart */
-.az{display:flex;align-items:center;gap:12px;margin:.6em 0;color:var(--acc);font-size:.8em}
+.az{display:flex;align-items:center;gap:12px;margin:.6em 0;color:var(--rub);font-size:.8em}
 .az::after{content:"";flex:1;height:2px;border-radius:1px;background:currentColor;opacity:.3}
 #infoBox{height:auto;max-height:100%;padding:6px 18px 18px;border-radius:22px;background:var(--s1)}
 .irow{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -175,6 +184,9 @@ body:not(.playing) #cover{transform:scale(.94)}
 .ctl .icb{width:48px;height:48px}.ctl #prev,.ctl #next{width:56px;height:56px;color:var(--tx)}.ctl #prev svg,.ctl #next svg{width:34px;height:34px}
 .ctl .big.icb{width:72px;height:72px;background:var(--pri);color:var(--on)}.ctl .big svg{width:38px;height:38px}
 .ctl .on{background:var(--s2)}
+body.wait #play::after,body.wait #mPlay::after{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:currentColor;opacity:.75;animation:turn 1s linear infinite}   /* waiting for the sound */
+#play,#mPlay{position:relative}
+@keyframes turn{to{transform:rotate(1turn)}}
 .extra-ctl{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 .extra-ctl .pill2{padding:0 6px;white-space:nowrap}
 .fz{display:none!important}#full.ly .fz{display:inline-flex!important}#full.ly #plAdd,#full.ly #sleepBtn{display:none}
@@ -191,11 +203,12 @@ body:not(.playing) #cover{transform:scale(.94)}
 }
 
 /* ---------- Pop-up sheet and admin forms ---------- */
-#sheet{position:fixed;inset:0;z-index:100;background:#080B1Ab3;display:flex;align-items:flex-end;justify-content:center}
+#sheet{position:fixed;inset:0;z-index:100;background:#060A08b3;display:flex;align-items:flex-end;justify-content:center}
 #sheet[hidden]{display:none}
 #sheet .box{width:min(100%,520px);max-height:calc(100% - var(--st) - 24px);overflow:auto;overscroll-behavior:contain;background:var(--s1);border-radius:24px 24px 0 0;padding:16px calc(16px + var(--sr)) calc(16px + var(--sb)) calc(16px + var(--sl))}
 #sheet .pill2{background:var(--s2)}#shX{float:right}
 #sheet .line{display:flex;gap:8px;margin:8px 0;align-items:center}
+#sheet .act{display:flex;align-items:center;gap:14px;min-height:50px;font-weight:500}#sheet .act svg{color:var(--mu)}
 #sheet .grow{flex:1;min-width:0;min-height:44px;text-align:left;font-weight:600}#sheet b.grow{min-height:0}
 #sheet input{flex:1;min-width:0;height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font:inherit}
 .adm{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
@@ -248,13 +261,14 @@ body:not(.playing) #cover{transform:scale(.94)}
     <button class="icb" id="themeBtn"></button>
     <div class="search">
       <svg class="st" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
-      <input id="q" type="text" placeholder="መዝሙር ወይም ዘማሪ ይፈልጉ" aria-label="Search mezmurs or singers" enterkeyhint="search" autocomplete="off">
+      <input id="q" type="text" placeholder="መዝሙር፣ ዘማሪ ወይም ግጥም" aria-label="Search mezmurs, singers or lyrics" enterkeyhint="search" autocomplete="off">
       <button class="icb" id="clr" aria-label="Clear search" data-i="x"></button>
     </div>
   </header>
   <div id="feat"></div>
   <div id="homeX"></div>
   <div class="sticky"><div class="chips" id="cats"></div></div>
+  <div id="mine" hidden></div>
   <h2 id="recent">አዳዲስ መዝሙራት</h2>
   <div class="actions" id="actions">
     <button class="icb" id="shuf" aria-label="Shuffle" data-i="shuf"></button>
@@ -310,23 +324,40 @@ body:not(.playing) #cover{transform:scale(.94)}
 
 <audio id="au" preload="metadata"></audio>
 
-<script>
-/* The song list is loaded from songs.json (made from your channel export with convert.py). */
-const DATA_V = 10;               // change this number when you upload a new songs.json or lyrics.json
-const UNK = 'ያልታወቀ ዘማሪ';
-const STREAM = 'https://mezmur-stream.mikotefera2.workers.dev';   // paste your streaming address here, for example 'https://mezmur-stream.yourname.workers.dev'
-function srcOf(s){ return s.audio || ((STREAM && !s._bad) ? STREAM + '/a/' + s.id : ''); }
-let SONGS = [], ARTISTS = [], ACOUNT = {}, CHANNEL = '';
-let ADMIN = false, DATA = { new: [], edits: { songs: {}, artists: {} }, photos: {} };
+<div id="sheet" role="dialog" aria-modal="true" hidden><div class="box"><button class="pill2" id="shX">Close</button><div id="shBody"></div><div class="mu" id="shMsg" role="status"></div></div></div>
 
-/* Singer photos: "photos" in songs.json points to the "singers" folder. A photo added on the admin page wins. */
-const SINGER_PHOTOS = {};
+<script>
+/* ---------- 1. Settings and small helpers ---------- */
+const DATA_V = 10;               // change this number when you upload a new songs.json
+const LYR_V = 10;                // change this number when you upload a new lyrics.json (it is big, so only then)
+const UNK = 'ያልታወቀ ዘማሪ';
+const STREAM = 'https://mezmur-stream.mikotefera2.workers.dev';   // your streaming address (the Cloudflare Worker)
+const APP_LINK = 'https://t.me/my_mezmur_12_bot/Mezmur';
+const FAV = '♥ Favorites';
+const CATS = ['All','👏 የቸብቸቦ መዝሙራት','🎻 የበገና መዝሙራት','👑 የቅዱሳን መዝሙራት','⛪️ የንግስ መዝሙራት','💍 የሠርግ መዝሙራት','🌦 ወቅታዊ መዝሙራት','📖 ምንባብና ጸሎት','✝️ ሕማማት','🎧 መተት','🥁 ወረብ','🗓 የዐቢይ ጾም ሳምንታት', FAV];
 
 const tg = window.Telegram && Telegram.WebApp;
-if (tg) { try { tg.ready(); tg.expand(); if (tg.requestFullscreen) tg.requestFullscreen(); } catch(e){} }
-
 const $ = id => document.getElementById(id);
 const au = $('au');
+const keep = {   // what this phone remembers; storage can be full or switched off
+  get(k, def){ try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch(e) { return def; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+const tgHas = v => !!(tg && tg.initData && tg.isVersionAtLeast && tg.isVersionAtLeast(v));
+const buzz = kind => { try { if (tgHas('6.1')) kind ? tg.HapticFeedback.impactOccurred(kind) : tg.HapticFeedback.selectionChanged(); } catch(e){} };
+const el = (tag, cls, text, fn) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; if (fn) e.onclick = fn; return e; };
+const fmt = s => { if (!isFinite(s)) return '0:00'; s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const clean = t => t.replace(/(?!♥)\p{Extended_Pictographic}\uFE0F?\s*/gu, '');   // category names carry an emoji, the app draws its own icons
+
+/* Letters that sound the same (ሐ ኀ ሀ, ሠ ሰ, ዐ አ, ፀ ጸ) count as one letter, and spaces and signs do not count. Also used by admin.js. */
+const TWIN = { 0x1210: 0x1200, 0x1280: 0x1200, 0x1220: 0x1230, 0x12D0: 0x12A0, 0x1340: 0x1338 };
+const norm = s => String(s || '').toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, '').replace(/[ሐ-ሗኀ-ኇሠ-ሧዐ-ዖፀ-ፆ]/g, c => { const n = c.charCodeAt(0); return String.fromCharCode(TWIN[n & ~7] + (n & 7)); }).replace(/ሀ/g, 'ሃ').replace(/ኣ/g, 'አ');
+/* Titles in front of a singer's name (ሊቀ መዘምራን, ዘማሪት, ዲ/ን ...). They are not part of the name: "ዘማሪ ዲ/ን አቤል መክብብ" and "ዲያቆን አቤል መክብብ" are one singer.
+   The same list is in worker.js. */
+const TITLES = /^(?:[^\p{L}]*በ?(?:ዘማሪት|ዘማሪያን|ዘማርያን|ዘማሪ|ዘ\/ት|ዘ\/ዲ\/ን|ዘ\/ዲ|(?:ሊቀ|በኩረ)[\s_\-]*መዘም?ራን|ል\/መ|ሊቀ[\s_\-]*(?:መዘምር|ዲያቆናት|ጉባኤ|ብርሃናት|ካህናት|ልሳናት|ጠበብት)|ጸ[ሐሀ]ፌ[\s_\-]*ት[ዕእ]ዛዝ|መጋቤ[\s_\-]*(?:ምሥጢር|ምስጢር|ሐዲስ|ሃዲስ|ስብሐት|ብሉይ)|መምህርት|መምህር|መሪጌታ|መ[\/.]ር|ዲያቆን|ዲያቆናት|ዲ[\/.]\s*ን|ዲን|ቀሲስ|ቄስ|ቀ\/ስ|ሲስተር|ሲ\/ር|ዶ\/ር|አርቲስት|ወ\/ሮ)(?=[^\p{L}]|$)|[^\p{L}]*በ?ዲ\/(?!ን))+[^\p{L}]*/u;
+const singerKey = (a) => norm(String(a || "").replace(TITLES, "").replace(/\(.*?\)/g, "").replace(/ገ\s*\/\s*/g, "ገብረ").replace(/ወ\s*\/\s*/g, "ወልደ").replace(/ኃ\s*\/\s*/g, "ኃይለ").replace(/ተ\s*\/\s*/g, "ተክለ")).replace(/[\u1200-\u135a]/g, (c) => String.fromCharCode(c.charCodeAt(0) & ~7)).replace(/ተደረሰ/g, "ተወደረሰ");
+
+/* ---------- 2. Icons, colours and pictures ---------- */
 const I = {
   play:'<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
   pause:'<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>',
@@ -346,12 +377,16 @@ const I = {
   chev:'<svg class="st" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
   heart:'<svg class="st" viewBox="0 0 24 24"><path d="M12 20.5s-8-4.9-8-10.6C4 6.9 6 5 8.3 5c1.5 0 2.9.8 3.7 2 .8-1.2 2.2-2 3.7-2C18 5 20 6.9 20 9.9c0 5.7-8 10.6-8 10.6z"/></svg>',
   shuf:'<svg class="st" viewBox="0 0 24 24"><path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c1.5 0 2.6-.8 3.5-2M13.5 9c1-1.3 2-2 3.5-2h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>',
-  rep:'<svg class="st" viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 013-3h13M17 3l3 3-3 3M20 13v2a3 3 0 01-3 3H4M7 21l-3-3 3-3"/></svg>'
+  rep:'<svg class="st" viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 013-3h13M17 3l3 3-3 3M20 13v2a3 3 0 01-3 3H4M7 21l-3-3 3-3"/></svg>',
+  more:'<svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg>',
+  find:'<svg class="st" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>',
+  phone:'<svg class="st" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8v6M9 11h6"/></svg>'
 };
 const ARM = '<path d="M10.6 9.4L9 4.5l3-3 3 3-1.6 4.9z"/><circle cx="12" cy="4.6" r=".9" fill="#1A1F3D" fill-opacity=".55"/>';
 const EMB = '<svg viewBox="0 0 24 24"><path d="M12 7.6l4.4 4.4-4.4 4.4L7.6 12zm0 2.7L10.3 12l1.7 1.7 1.7-1.7z" fill-rule="evenodd"/>' + [0, 90, 180, 270].map(d => '<g transform="rotate(' + d + ' 12 12)">' + ARM + '</g>').join('') + '</svg>';
 document.querySelectorAll('[data-i]').forEach(e => e.innerHTML = I[e.dataset.i]);
 document.querySelectorAll('.logo').forEach(e => e.innerHTML = EMB);
+
 function applyTheme(t){
   document.documentElement.setAttribute('data-theme', t);
   const c = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
@@ -370,62 +405,441 @@ if (tg) try { tg.onEvent('themeChanged', () => applyTheme(autoTheme())); } catch
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme(autoTheme()));
 
 const HOLD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
-const TONES = ['#3C456E', '#4B3A8C', '#1F5B87', '#6B3A7C', '#2C5C5A'];
+const TONES = ['#2E503E', '#244F59', '#394863', '#50405C', '#5D402D'];   // one lightness and one strength, only the hue changes, so no singer or category shouts
 const tone = name => TONES[[...(name || '')].reduce((n, c) => n + c.charCodeAt(0), 0) % TONES.length];
 const LOOKS = [   // word in the category name, colour, icon
-  [/ቸብቸቦ/, '#A63D2A', HOLD+'<ellipse cx="12" cy="6" rx="6.5" ry="2.5"/><path d="M5.5 6L8 19c.4 1.4 7.6 1.4 8 0l2.5-13M6.6 11.5L12 19.5l5.4-8"/></svg>'],
-  [/በገና/, '#80540A', HOLD+'<path d="M6 3l1.6 14M18 3l-1.6 14M4.5 5.5h15M7 17h10v4H7zM10 5.5V17M12 5.5V17M14 5.5V17"/></svg>'],
-  [/ቅዱሳን/, '#34449F', HOLD+'<circle cx="12" cy="9" r="3"/><circle cx="12" cy="9" r="6.5"/><path d="M4.5 21c.8-3.4 3.6-4.5 7.5-4.5s6.7 1.1 7.5 4.5"/></svg>'],
-  [/ንግስ|ንግሥ/, '#0F6466', HOLD+'<path d="M12 2v5M10.2 3.8h3.6M3.5 13L12 7l8.5 6M6 11.5V21h12v-9.5M10 21v-4a2 2 0 014 0v4"/></svg>'],
-  [/ሠርግ|ሰርግ/, '#85306A', HOLD+'<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg>'],
-  [/ወቅታዊ/, '#2F6A3C', HOLD+'<rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.5v5M9.8 14.5h4.4"/></svg>'],
-  [/ምንባብ/, '#6A5312', HOLD+'<path d="M12 6.5C9.5 4.8 6.5 4.5 3.5 5v13.5c3-.5 6-.2 8.5 1.5 2.5-1.7 5.5-2 8.5-1.5V5c-3-.5-6-.2-8.5 1.5zM12 6.5V20"/></svg>'],
-  [/ሕማማት/, '#7A2338', HOLD+'<path d="M12 3v18M6.5 8.5h11"/></svg>'],
-  [/መተት/, '#43505F', HOLD+'<path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v6H5a1 1 0 01-1-1zM20 14h-3v6h2a1 1 0 001-1z"/></svg>'],
-  [/ወረብ/, '#86401C', HOLD+'<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v9c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 9l4.5 9.5M19 9l-4.5 9.5"/></svg>'],
-  [/ጾም/, '#54407A', HOLD+'<rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>']
+  [/ቸብቸቦ/, '#713729', HOLD+'<ellipse cx="12" cy="6" rx="6.5" ry="2.5"/><path d="M5.5 6L8 19c.4 1.4 7.6 1.4 8 0l2.5-13M6.6 11.5L12 19.5l5.4-8"/></svg>'],
+  [/በገና/, '#62441A', HOLD+'<path d="M6 3l1.6 14M18 3l-1.6 14M4.5 5.5h15M7 17h10v4H7zM10 5.5V17M12 5.5V17M14 5.5V17"/></svg>'],
+  [/ቅዱሳን/, '#364973', HOLD+'<circle cx="12" cy="9" r="3"/><circle cx="12" cy="9" r="6.5"/><path d="M4.5 21c.8-3.4 3.6-4.5 7.5-4.5s6.7 1.1 7.5 4.5"/></svg>'],
+  [/ንግስ|ንግሥ/, '#185454', HOLD+'<path d="M12 2v5M10.2 3.8h3.6M3.5 13L12 7l8.5 6M6 11.5V21h12v-9.5M10 21v-4a2 2 0 014 0v4"/></svg>'],
+  [/ሠርግ|ሰርግ/, '#673954', HOLD+'<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg>'],
+  [/ወቅታዊ/, '#395233', HOLD+'<rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.5v5M9.8 14.5h4.4"/></svg>'],
+  [/ምንባብ/, '#524B22', HOLD+'<path d="M12 6.5C9.5 4.8 6.5 4.5 3.5 5v13.5c3-.5 6-.2 8.5 1.5 2.5-1.7 5.5-2 8.5-1.5V5c-3-.5-6-.2-8.5 1.5zM12 6.5V20"/></svg>'],
+  [/ሕማማት/, '#73333A', HOLD+'<path d="M12 3v18M6.5 8.5h11"/></svg>'],
+  [/መተት/, '#3C4D59', HOLD+'<path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v6H5a1 1 0 01-1-1zM20 14h-3v6h2a1 1 0 001-1z"/></svg>'],
+  [/ወረብ/, '#6C3D1D', HOLD+'<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v9c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 9l4.5 9.5M19 9l-4.5 9.5"/></svg>'],
+  [/ጾም/, '#51406D', HOLD+'<rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>']
 ];
 function theme(cat, name){ const l = LOOKS.find(x => x[0].test(cat || '')); return l ? [l[1], l[2]] : [tone(name), EMB]; }
-function initial(el, name){ el.style.background = tone(name); el.textContent = name[0]; }
-function paint(el, i, cat){ const t = theme(cat, SONGS[i] && SONGS[i].artist); el.style.background = t[0]; el.innerHTML = t[1]; }
+const SINGER_PHOTOS = {};   // "photos" in songs.json points to the "singers" folder; a photo added on the admin page wins
+function initial(box, name){ box.style.background = tone(name); box.textContent = name[0]; }
+function paint(box, i, cat){ const t = theme(cat, SONGS[i] && SONGS[i].artist); box.style.background = t[0]; box.innerHTML = t[1]; }
 function photoOf(i){ const x = SONGS[i]; return x.singerPhoto || SINGER_PHOTOS[x.artist] || SINGER_PHOTOS[x._from] || ''; }
 function artistPhoto(a){ const i = SINGER_PHOTOS[a] ? -1 : SONGS.findIndex((z, k) => z.artist === a && photoOf(k)); return SINGER_PHOTOS[a] || (i < 0 ? '' : photoOf(i)); }
-function avatar(el, url, fallback){
-  el.classList.remove('photo'); el._u = url; fallback();
+/* Shows the drawn picture first and puts the photo over it once it has loaded. Photos far down a list wait until they come near. */
+function avatar(box, url, fallback){
+  box.classList.remove('photo'); box._u = url; fallback();
   if (!url) return;
-  const im = new Image(); im.alt = ''; im.decoding = 'async';
-  im.onload = () => { if (el._u !== url) return; el.innerHTML = ''; el.style.background = 'none'; el.classList.add('photo'); el.style.setProperty('--ph', 'url(' + JSON.stringify(url) + ')'); el.appendChild(im); };
-  im.src = url;
+  const im = new Image(); im.alt = ''; im.decoding = 'async'; im.loading = 'lazy'; im.className = 'soon';
+  im.onload = () => { if (box._u !== url) return; box.replaceChildren(im); im.className = ''; box.style.background = 'none'; box.classList.add('photo'); box.style.setProperty('--ph', 'url(' + JSON.stringify(url) + ')'); };
+  im.onerror = () => im.remove();
+  im.src = url; box.append(im);
 }
 
-const FAV = '♥ Favorites';
-const CATS = ['All','👏 የቸብቸቦ መዝሙራት','🎻 የበገና መዝሙራት','👑 የቅዱሳን መዝሙራት','⛪️ የንግስ መዝሙራት','💍 የሠርግ መዝሙራት','🌦 ወቅታዊ መዝሙራት','📖 ምንባብና ጸሎት','✝️ ሕማማት','🎧 መተት','🥁 ወረብ','🗓 የዐቢይ ጾም ሳምንታት', FAV];
-let shown = 60, lastKey = '';
-let tab = 'songs', cat = 'All', artist = null, cur = -1, shuffle = false, repeat = false, view = [];
-let favs = new Set();
-try { favs = new Set(JSON.parse(localStorage.getItem('fav') || '[]')); } catch(e){}
+/* ---------- 3. What is on screen, what plays ---------- */
+let SONGS = [], ARTISTS = [], ACOUNT = {}, IDX = new Map(), CHANNEL = '', LOADED = false;
+let ADMIN = false, DATA = { new: [], edits: { songs: {}, artists: {} }, photos: {}, top: {} };
+let tab = 'songs', cat = 'All', artist = null, shown = 60, lastKey = '', view = [];   // view: positions in SONGS of the list on screen
+let trail = [];                                       // pages to go back to
+let cur = -1, shuffle = false, repeat = false;
+let base = [], queue = [];                            // ids of the list that plays, in its own order and in playing order
+let favs = new Set(keep.get('fav', []).map(String)), favArtists = new Set(keep.get('favA', []));
+let hist = keep.get('lhist', []), last = keep.get('last', {});
+const idOf = i => String(SONGS[i].id), at = id => IDX.get(String(id)) ?? -1, idsOf = v => v.map(idOf);
+const isHome = () => tab === 'songs' && cat === 'All' && !artist && !$('q').value.trim();
 
-function fmt(s){ if(!isFinite(s)) return '0:00'; s = Math.floor(s); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
-function chip(label, on, fn){ const b = document.createElement('button'); b.className = 'chip'+(on?' on':''); b.textContent = label; b.onclick = fn; return b; }
-function toggleFav(i){ const k = String(SONGS[i].id); favs.has(k) ? favs.delete(k) : favs.add(k); try { localStorage.setItem('fav', JSON.stringify([...favs])); } catch(e){} renderList(); syncFav(); }
-function syncFav(){ $('favF').classList.toggle('on', cur >= 0 && favs.has(String(SONGS[cur].id))); }
+function go(t, c, a, root){   // root: from the bottom bar, where "back" leads to the home page
+  const from = { tab, cat, artist, q: $('q').value, top: $('home').scrollTop, shown };
+  trail = root || isHome() ? [] : [...trail, from].slice(-20);
+  if (!root && !trail.length) trail = [from];
+  tab = t; cat = c; artist = a || null; $('q').value = ''; renderList(); $('home').scrollTop = 0;
+}
+function goBack(){
+  if (!$('sheet').hidden) { $('sheet').hidden = true; return; }
+  if ($('full').classList.contains('open')) { $('full').classList.remove('open'); return; }
+  const p = trail.pop() || { tab: 'songs', cat: 'All', artist: null, q: '', top: 0, shown: 60 };
+  tab = p.tab; cat = p.cat; artist = p.artist; $('q').value = p.q; lastKey = keyOf(); shown = p.shown; renderList(); $('home').scrollTop = p.top;
+}
+/* The phone's back button closes the pop-up, then the player, then goes back a page. On the home page Telegram shows its own Close. */
+function syncBack(){
+  if (!tg || !tg.BackButton) return;
+  tg.BackButton[!$('sheet').hidden || $('full').classList.contains('open') || !isHome() ? 'show' : 'hide']();
+}
 
-const APP_LINK = 'https://t.me/my_mezmur_12_bot/Mezmur';
-function renderSidebarCats(){
-  const box = $('sideCats'); box.innerHTML = '';
-  CATS.slice(1, -1).forEach(k => {
-    const b = document.createElement('button'); b.className = 'nv' + (cat === k && tab === 'songs' ? ' on' : '');
-    b.textContent = k; b.onclick = () => { tab = 'songs'; artist = null; cat = k; $('q').value = ''; renderList(); }; box.appendChild(b);
+function rebuildIndex(){
+  ACOUNT = {}; IDX = new Map();
+  SONGS.forEach((x, i) => { IDX.set(String(x.id), i); x._t = norm(x.title); x._a = norm(x.artist); x._c = norm(clean(x.category || '')); x._l = undefined; ACOUNT[x.artist] = (ACOUNT[x.artist] || 0) + 1; });
+  ARTISTS = Object.keys(ACOUNT).sort((a, b) => ((a === UNK) - (b === UNK)) || ACOUNT[b] - ACOUNT[a]);
+}
+/* Every word must be in the title, singer, category or lyrics. Titles come first, then singers, then lyrics. */
+function search(list, q){
+  const words = q.split(/\s+/).map(norm).filter(Boolean), found = [[], [], []];
+  if (!words.length) return list;
+  list.forEach(i => {
+    const s = SONGS[i];
+    if (s._l === undefined && s.lyrics !== undefined) s._l = norm(s.lyrics);
+    if (words.every(w => s._t.includes(w))) found[0].push(i);
+    else if (words.every(w => s._t.includes(w) || s._a.includes(w) || s._c.includes(w))) found[1].push(i);
+    else if (words.every(w => s._t.includes(w) || s._a.includes(w) || (s._l || '').includes(w))) found[2].push(i);
   });
+  return found.flat();
+}
+
+/* ---------- 4. Lists ---------- */
+const keyOf = () => [tab, cat, artist, $('q').value.trim()].join('|');
+function chip(label, on, fn){ const b = el('button', 'chip' + (on ? ' on' : ''), label, fn); if (on) b.setAttribute('aria-pressed', 'true'); return b; }
+function songRow(i, ids){
+  const s = SONGS[i], id = idOf(i), r = el('div', 'row' + (i === cur ? ' on' : '')); r.dataset.id = id;
+  r.innerHTML = '<button class="main"><div class="art"></div><div class="t"><b></b><small></small></div><span class="eq"><i></i><i></i><i></i></span></button><button class="icb fav" aria-label="Favorite">' + I.heart + '</button><button class="icb dots" aria-label="More">' + I.more + '</button>';
+  const [main, fav, more] = r.children, av = r.querySelector('.art');
+  avatar(av, photoOf(i), () => paint(av, i, s.category));
+  r.querySelector('b').textContent = s.title;
+  r.querySelector('small').textContent = s.artist + (s.dur ? ' · ' + fmt(s.dur) : '') + (s.hidden ? ' · hidden' : '');
+  fav.classList.toggle('on', favs.has(id)); fav.onclick = () => toggleFav(at(id));
+  more.onclick = () => songSheet(at(id));
+  main.onclick = () => load(at(id), true, ids());
+  return r;
+}
+function singerRow(a){
+  const r = el('div', 'row'); r.innerHTML = '<button class="main"><div class="art round"></div><div class="t"><b></b><small></small></div></button>';
+  const av = r.querySelector('.art'); avatar(av, artistPhoto(a), () => initial(av, a));
+  r.querySelector('b').textContent = a; r.querySelector('small').textContent = ACOUNT[a] + ' መዝሙራት';
+  r.firstChild.onclick = () => go('songs', 'All', a);
+  if (a !== UNK) { const f = el('button', 'icb fav' + (favArtists.has(a) ? ' on' : '')); f.setAttribute('aria-label', 'Follow singer'); f.innerHTML = I.heart; f.onclick = () => toggleFavArtist(a); r.append(f); }
+  return r;
+}
+const empty = text => el('div', 'empty', text);
+function moreBtn(box, total){
+  if (total > shown) box.append(el('button', 'chip more', 'ተጨማሪ አሳይ · ' + (total - shown), () => { shown += 60; renderList(); }));
+}
+function renderList(){
+  const adminPage = tab === 'admin', q = $('q').value.trim(), home = isHome() && SONGS.length > 0;
+  document.body.classList.toggle('adminp', adminPage); document.body.classList.toggle('home', home); document.body.classList.toggle('minep', tab === 'songs' && cat === FAV);
+  $('navD').style.display = ADMIN ? '' : 'none';
+  [['navS', tab === 'songs' && cat === 'All' && !artist], ['navA', tab === 'artists'], ['navF', tab === 'songs' && cat === FAV], ['navD', adminPage]].forEach(([k, on]) => $(k).classList.toggle('on', on));
+  drawTabs(); syncBack();
+  if (adminPage) return;
+  $('clr').classList.toggle('show', !!q);
+  view = SONGS.map((s, i) => i).filter(i => { const s = SONGS[i]; return (cat === 'All' || (cat === FAV ? favs.has(idOf(i)) : s.category === cat)) && (!artist || s.artist === artist); });
+  if (q && tab === 'songs') view = search(view, q);
+  const key = keyOf(); if (key !== lastKey) { shown = 60; lastKey = key; }
+  $('sideCats').replaceChildren(...CATS.slice(1, -1).map(k => el('button', 'nv' + (cat === k && tab === 'songs' ? ' on' : ''), clean(k), () => go('songs', k, null, true))));
+  const c = $('cats'); c.replaceChildren();
+  if (tab === 'songs') {
+    if (artist) c.append(chip('✕ ' + artist, true, goBack));
+    CATS.forEach(k => c.append(chip(k === 'All' ? 'ሁሉም' : k === FAV ? '♥ ተወዳጆች' : clean(k), k === cat, () => { cat = k; renderList(); })));
+    const on = c.querySelector('.on'); if (on) c.scrollLeft = on.offsetLeft - 60;
+  }
+  $('actions').style.display = tab === 'songs' ? '' : 'none';
+  $('count').textContent = view.length.toLocaleString('en') + ' መዝሙራት';
+  $('mine').hidden = !(tab === 'songs' && cat === FAV && !q); if (!$('mine').hidden) drawMine();
+  if (home) drawHome();
+  const box = $('list'); box.replaceChildren();
+  if (tab === 'artists') {
+    const w = norm(q), all = ARTISTS.filter(a => norm(a).includes(w));
+    if (!all.length) return box.append(empty('ዘማሪው አልተገኘም። በሌላ ቃል ይፈልጉ።'));
+    box.append(...all.slice(0, shown).map(singerRow)); return moreBtn(box, all.length);
+  }
+  if (!LOADED && !SONGS.length) { for (let i = 0; i < 7; i++) box.append(el('div', 'ghost')); return; }
+  if (q && !artist && cat === 'All') { const w = norm(q); if (w.length > 1) box.append(...ARTISTS.filter(a => a !== UNK && norm(a).includes(w)).slice(0, 3).map(singerRow)); }
+  if (!view.length) { if (!box.children.length) box.append(empty(cat === FAV ? 'የሚወዱትን መዝሙር ለማስቀመጥ የልብ ምልክቱን ይንኩ።' : !q && !artist && cat !== 'All' ? 'በዚህ ምድብ እስካሁን መዝሙር የለም።' : q && !LYR ? 'በግጥሞች ውስጥ በመፈለግ ላይ…' : 'መዝሙሩ አልተገኘም። በሌላ ቃል ይፈልጉ።')); return; }
+  const ids = () => idsOf(view); box.append(...view.slice(0, shown).map(i => songRow(i, ids)));
+  moreBtn(box, view.length);
+}
+function drawTabs(){
+  const items = [['ዋና', I.home, isHome(), () => isHome() ? $('home').scrollTo({ top: 0, behavior: 'smooth' }) : go('songs', 'All', null, true)],
+    ['ፈልግ', I.find, tab === 'songs' && cat !== FAV && !isHome(), () => { if (tab !== 'songs' || cat === FAV) go('songs', 'All', null, true); $('home').scrollTop = 0; $('q').focus(); }],
+    ['ዘማሪያን', I.user, tab === 'artists', () => go('artists', 'All', null, true)], ['የእኔ', I.heart, tab === 'songs' && cat === FAV, () => go('songs', FAV, null, true)]];
+  if (ADMIN) items.push(['አስተዳዳሪ', I.shield, tab === 'admin', openAdmin]);
+  $('tabs').replaceChildren(...items.map(([t, icon, on, fn]) => { const b = el('button', on ? 'on' : ''); b.innerHTML = icon + '<span>' + t + '</span>'; if (on) b.setAttribute('aria-current', 'page'); b.onclick = () => { buzz(); fn(); }; return b; }));
+}
+function openAdmin(){
+  trail = []; tab = 'admin'; renderList(); $('home').scrollTop = 0;
+  if (window._admin) return _admin();
+  if ($('admJs')) return;
+  $('adminX').textContent = 'Loading…';
+  const s = el('script'); s.id = 'admJs'; s.src = 'admin.js?v=6';
+  s.onload = () => { if (!window._admin) $('adminX').textContent = 'Could not open the admin page.'; };
+  s.onerror = () => { s.remove(); $('adminX').textContent = 'Could not load the admin page. Check your internet and tap Admin again.'; };
+  document.head.append(s);
+}
+
+/* ---------- 5. Home page ---------- */
+const DAY = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);   // days since 1970, on this phone's calendar
+const MONTHS = ['መስከረም', 'ጥቅምት', 'ኅዳር', 'ታኅሣሥ', 'ጥር', 'የካቲት', 'መጋቢት', 'ሚያዝያ', 'ግንቦት', 'ሰኔ', 'ሐምሌ', 'ነሐሴ', 'ጳጉሜን'];
+function ethiopian(day){ const r = (day + 2440588 - 1723856) % 1461, n = r % 365 + 365 * Math.floor(r / 1460); return { month: Math.floor(n / 30) + 1, day: n % 30 + 1 }; }
+/* The saint remembered on a day of every Ethiopian month, and the words that show it in a title. Add a day here to add a saint. */
+const SAINTS = { 5: ['አቡነ ገብረ መንፈስ ቅዱስ', 'ገብረ መንፈስ'], 7: ['ቅድስት ሥላሴ', 'ሥላሴ'], 12: ['ቅዱስ ሚካኤል', 'ሚካኤል'], 16: ['ኪዳነ ምሕረት', 'ኪዳነ ም'], 19: ['ቅዱስ ገብርኤል', 'ገብርኤል'], 21: ['እመቤታችን ቅድስት ማርያም', 'ማርያም'],
+  22: ['ቅዱስ ዑራኤል', 'ዑራኤል'], 23: ['ቅዱስ ጊዮርጊስ', 'ጊዮርጊስ'], 24: ['አቡነ ተክለ ሃይማኖት', 'ተክለ ሃይማኖት'], 27: ['መድኃኔ ዓለም', 'መድኃኔ ዓለም'], 28: ['አማኑኤል', 'አማኑኤል'] };
+/* A number from 0 to 1 that stays the same all day for a mezmur and is new tomorrow */
+const luck = id => { let h = (DAY * 2654435761 ^ id * 1597334677) >>> 0; h = Math.imul(h ^ h >>> 15, 2246822519) >>> 0; return (h ^ h >>> 13) / 4294967296 % 1; };
+function onePerSinger(list, n){
+  const seen = new Set(), out = [];
+  for (const i of list) { const k = singerKey(SONGS[i].artist) || SONGS[i].artist; if (!seen.has(k)) { seen.add(k); out.push(i); if (out.length === n) break; } }
+  return out;
+}
+const songsOnly = () => SONGS.map((s, i) => i).filter(i => { const s = SONGS[i]; return s.artist !== UNK && !s.hidden && !/ምንባብ|መተት/.test(s.category) && (!s.dur || (s.dur > 90 && s.dur < 1200)); });
+function todayPicks(){
+  const d = ethiopian(DAY), saint = SAINTS[d.day], w = saint && norm(saint[1]);
+  const byLuck = l => l.map(i => [luck(SONGS[i].id), i]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const of = saint ? onePerSinger(byLuck(songsOnly().filter(i => SONGS[i]._t.includes(w))), 8) : [];
+  return { date: MONTHS[d.month - 1] + ' ' + d.day, saint: of.length > 2 ? saint[0] : '', list: of.length > 2 ? of : onePerSinger(byLuck(songsOnly().filter(i => photoOf(i))), 8) };
+}
+/* Worked out on the phone from what this listener plays, follows and likes, and from what everyone plays most */
+function suggest(n){
+  const now = Date.now(), aS = {}, cS = {}, recent = {}, top = DATA.top || {};
+  favArtists.forEach(a => aS[a] = 5);
+  hist.forEach(h => { const w = (h.skip ? -0.9 : h.done ? 1.6 : 0.6) * Math.exp((h.ts - now) / 12096e5);
+    if (h.artist && h.artist !== UNK) aS[h.artist] = (aS[h.artist] || 0) + w; if (h.category) cS[h.category] = (cS[h.category] || 0) + w * 0.7; recent[h.id] = Math.max(recent[h.id] || 0, h.ts); });
+  const newest = Date.parse(SONGS[0] && SONGS[0].date) || now;
+  const score = i => { const s = SONGS[i]; return Math.log1p(top[s.id] || 0) + Math.min(4, aS[s.artist] || 0) + Math.min(3, cS[s.category] || 0) + 0.8 * Math.exp((Date.parse(s.date) - newest) / 2592e6 || -9) + 1.5 * luck(s.id) - (now - (recent[s.id] || 0) < 864e5 ? 9 : 0); };
+  return onePerSinger(songsOnly().map(i => [score(i), i]).sort((a, b) => b[0] - a[0]).map(x => x[1]), n).map(i => ({ i, why: favArtists.has(SONGS[i].artist) ? 'የሚከተሉት ዘማሪ' : (aS[SONGS[i].artist] || 0) > 1 ? 'ደጋግመው የሚሰሙት' : '' }));
+}
+let sugIds = null;   // kept while the app is open, so the row does not change under the listener's finger
+window._refreshSug = () => { sugIds = null; if (document.body.classList.contains('home')) drawHome(); };
+
+function head(text, more){
+  const h = el('div', 'hd'); h.append(el('h2', '', text));
+  if (more) { const b = el('button', 'all', 'ሁሉም', more); b.setAttribute('aria-label', 'ሁሉም ' + text); h.append(b); }
+  return h;
+}
+function cards(cls, list){   // list: [{ i, why }]
+  const row = el('div', 'sug-list ' + cls), ids = list.map(x => idOf(x.i));
+  row.append(...list.map(({ i, why }) => {
+    const c = el('button', 'sug-card'), av = el('div', 'art'), id = idOf(i); avatar(av, photoOf(i), () => paint(av, i, SONGS[i].category));
+    c.append(av, el('b', '', SONGS[i].title), el('small', '', SONGS[i].artist)); if (why) c.append(el('small', 'why', why));
+    c.onclick = () => load(at(id), true, ids); return c;
+  }));
+  return row;
+}
+/* Top of the page: the mezmur to resume, or the newest one on a first visit */
+function drawFeatured(){
+  const r = at(last.id), i = r < 0 ? 0 : r, s = SONGS[i], c = el('button'); if (!s) return;
+  c.id = 'cont'; c.innerHTML = '<div class="art"></div><div class="t"><small class="kick"></small><b></b><small></small>' + (r < 0 ? '' : '<span id="cBar"><i></i></span>') + '</div><span class="go"></span>';
+  const a = c.firstChild; avatar(a, photoOf(i), () => paint(a, i, s.category));
+  c.querySelector('.kick').textContent = r < 0 ? 'አዲስ መዝሙር' : 'ማዳመጥ ይቀጥሉ'; c.querySelector('b').textContent = s.title; c.querySelector('b + small').textContent = s.artist;
+  if (r >= 0) c.querySelector('i').style.setProperty('--p', last.p || 0);
+  const id = idOf(i);
+  c.onclick = () => at(id) === cur ? toggle() : load(at(id), true, last.q && last.q.length > 1 ? last.q : idsOf(view), r < 0 ? 0 : last.p || 0);
+  $('feat').replaceChildren(c); syncFeatured();
+}
+function syncFeatured(){ const g = $('feat').querySelector('.go'); if (g) g.innerHTML = cur >= 0 && SONGS[cur] && SONGS[cur].id === last.id && !au.paused ? I.pause : I.play; }
+function drawHome(){
+  const box = $('homeX'), left = {}; box.querySelectorAll('.sug-list,.singers').forEach(e => left[e.className] = e.scrollLeft);
+  drawFeatured(); box.replaceChildren();
+  const t = todayPicks();
+  if (t.list.length) { box.append(head('የዛሬ መዝሙራት')); const d = el('p', 'date', t.date); if (t.saint) d.append(' · ', el('b', '', t.saint)); box.append(d, cards('today', t.list.map(i => ({ i })))); }
+  const heard = [...new Set(hist.slice().reverse().filter(h => !h.skip).map(h => at(h.id)))].filter(i => i >= 0 && SONGS[i].id !== last.id).slice(0, 10);
+  if (heard.length > 2) box.append(head('በቅርቡ ያዳመጡት'), cards('heard', heard.map(i => ({ i }))));
+  box.append(head('ምድቦች'));
+  const g = el('div', 'tiles');
+  CATS.slice(1, -1).forEach(k => {
+    const n = SONGS.filter(s => s.category === k).length; if (!n) return;
+    const l = theme(k), b = el('button', 'tile', '', () => go('songs', k)); b.innerHTML = l[1] + '<span><b></b><small></small></span>'; b.style.background = l[0];
+    b.querySelector('b').textContent = clean(k).replace(' መዝሙራት', '').replace(/^የ/, ''); b.querySelector('small').textContent = n + (/መዝሙራት/.test(k) ? ' መዝሙራት' : ' ክፍሎች'); g.append(b);
+  });
+  g.classList.toggle('two', g.children.length % 3 === 1); box.append(g);
+  if (!sugIds) sugIds = suggest(8).map(x => ({ id: idOf(x.i), why: x.why }));
+  box.append(head('ለእርስዎ የተመረጡ'), cards('foryou', sugIds.map(x => ({ i: at(x.id), why: x.why })).filter(x => x.i >= 0)));
+  const row = el('div', 'singers'), order = [...ARTISTS.filter(a => favArtists.has(a)), ...ARTISTS.filter(a => a !== UNK && !favArtists.has(a))].slice(0, 12);
+  row.append(...order.map(name => { const b = el('button', '', '', () => go('songs', 'All', name)), a = el('div', 'art round'); avatar(a, artistPhoto(name), () => initial(a, name)); b.append(a, el('span', '', name)); return b; }));
+  box.append(head('ዘማሪያን', () => go('artists', 'All', null, true)), row);
+  if (canInstall) { const b = el('button', 'pill2 wide', '', () => { try { tg.addToHomeScreen(); } catch(e){} }); b.innerHTML = I.phone; b.append('መተግበሪያውን በስልክዎ ገጽ ላይ ያስቀምጡ'); box.append(b); }
+  box.querySelectorAll('.sug-list,.singers').forEach(e => e.scrollLeft = left[e.className] || 0);
+}
+let canInstall = false;
+if (tgHas('8.0')) try { tg.checkHomeScreenStatus(s => { if (s === 'missed') { canInstall = true; if (document.body.classList.contains('home')) drawHome(); } }); } catch(e){}
+
+/* ---------- 6. Player ---------- */
+const srcOf = s => s.audio || (STREAM && !s._bad ? STREAM + '/a/' + s.id : '');
+const mix = (ids, first) => { const r = ids.filter(x => x !== first); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return first === undefined ? r : [first, ...r]; };
+function setQueue(ids, id){ base = ids.map(String); if (!base.includes(id)) base = [id, ...base]; queue = shuffle ? mix(base, id) : base; }
+/* The sound starts before anything is drawn: with the screen locked, a phone lets the next mezmur start only straight away. */
+function load(i, play, ids, from){
+  if (!SONGS[i]) return;
+  const s = SONGS[i], id = idOf(i), src = srcOf(s);
+  if (ids || !queue.includes(id)) setQueue(ids || idsOf(view), id);
+  cur = i; seeking = false; started = false; retried = false; startAt = from || 0;
+  if (src) { au.src = src; au.defaultPlaybackRate = au.playbackRate = SPEEDS[spIdx]; if (play) au.play().catch(() => {}); }
+  else { au.pause(); au.removeAttribute('src'); au.load(); }
+  if (last.id !== s.id || !from) last = { id: s.id, p: from || 0 };
+  const k = queue.indexOf(id); last.q = queue.slice(Math.max(0, k - 20), k + 180); keep.set('last', last);
+  $('full').classList.toggle('noaudio', !src); $('tgBtn').style.display = src ? 'none' : 'flex';
+  $('mini').style.display = 'flex';
+  $('mT').textContent = $('ttl').textContent = $('sTitle').textContent = s.title;
+  $('mA').textContent = $('art').textContent = $('sArt').textContent = s.artist;
+  showTime(0, s.dur || 0);
+  if ($('full').classList.contains('ly') || innerWidth >= 1000) loadLyrics();
+  drawLyrics(); renderInfo(s);
+  ['mArt', 'cover'].forEach(k => avatar($(k), photoOf(i), () => paint($(k), i, s.category)));
+  $('full').style.setProperty('--c1', theme(s.category, s.artist)[0]);
+  lockScreen(s, photoOf(i));
+  document.querySelectorAll('#list .row').forEach(r => r.classList.toggle('on', r.dataset.id === id));
+  syncFav(); syncFavArtist(); if (document.body.classList.contains('home')) drawFeatured();
+  if (play && !src) { $('full').classList.add('open'); setView(s.lyrics ? 'ly' : 'cov'); }
+}
+function nextId(d){ const q = queue.filter(id => at(id) >= 0), p = q.indexOf(cur >= 0 ? idOf(cur) : ''); return q.length ? q[p < 0 ? 0 : (p + d + q.length) % q.length] : undefined; }
+function step(d){
+  if (cur >= 0 && au.duration && au.currentTime > 1 && au.currentTime / au.duration < 0.5) remember({ skip: 1 });
+  const id = nextId(d); if (id !== undefined) load(at(id), true);
+}
+function toggle(){ if (cur < 0) return load(view[0] ?? 0, true); if (!srcOf(SONGS[cur])) return openPost(SONGS[cur]); if (au.error) return load(cur, true, queue, last.p); au.paused ? au.play().catch(() => {}) : au.pause(); }
+function setShuffle(on){
+  shuffle = on; [$('shufB'), $('shuf')].forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  if (cur >= 0) queue = on ? mix(base, idOf(cur)) : base;
+}
+
+let seeking = false, started = false, retried = false, startAt = 0, fails = 0, warmed = '';
+const SPEEDS = [1, 0.85, 1.15, 1.25]; let spIdx = 0;
+function showTime(t, d){
+  const p = d ? Math.min(1, t / d) : 0;
+  $('mBar').style.transform = 'scaleX(' + p + ')'; $('seek').value = p * 100; $('seek').style.setProperty('--p', p * 100 + '%');
+  $('cur').textContent = fmt(t); $('rem').textContent = '-' + fmt(d - t);
+  $('seek').setAttribute('aria-valuetext', fmt(t) + ' / ' + fmt(d));
+}
+function sync(){
+  const on = !au.paused, h = on ? I.pause : I.play; $('play').innerHTML = $('mPlay').innerHTML = h;
+  document.body.classList.toggle('playing', on); if (!on) document.body.classList.remove('wait'); syncFeatured();
+  if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
+}
+au.onplay = au.onpause = sync;
+au.onwaiting = au.onloadstart = () => document.body.classList.toggle('wait', !au.paused);
+au.onplaying = () => {
+  document.body.classList.remove('wait'); fails = 0;
+  if (!started) { started = true; remember({}); sendListen('start'); setTimeout(() => { if (!au.paused && !(navigator.connection && navigator.connection.saveData)) loadLyrics(); }, 6000); }
+};
+au.onloadedmetadata = () => { if (startAt) { au.currentTime = startAt * au.duration; startAt = 0; } showTime(au.currentTime, au.duration); lockTime(); };
+au.onseeked = au.onratechange = lockTime;
+au.onended = () => {
+  remember({ done: 1 });
+  if (repeat) { au.currentTime = 0; au.play(); sendListen('replay'); } else step(1);
+};
+/* One lost connection should not end the music: try the same place again once, then go on to the next mezmur. */
+au.onerror = () => {
+  if (cur < 0 || !au.getAttribute('src')) return;
+  const s = SONGS[cur], pos = au.currentTime, playing = started || document.body.classList.contains('playing');
+  if (!retried) { retried = true; setTimeout(() => { if (SONGS[cur] !== s) return; startAt = s.dur ? pos / s.dur : 0; au.src = srcOf(s); if (playing) au.play().catch(() => {}); }, 1200); return; }
+  document.body.classList.remove('wait');
+  if (navigator.onLine === false) { retried = false; $('mA').textContent = 'ኢንተርኔት የለም። ሲመለስ እንደገና ይጫኑ።'; return; }
+  if (!s.audio) { s._bad = true; $('full').classList.add('noaudio'); $('tgBtn').style.display = 'flex'; }
+  $('mA').textContent = 'ይህ መዝሙር አልተከፈተም። በቴሌግራም ያዳምጡ።';
+  if (playing && queue.length > 1 && ++fails < 3) step(1);
+};
+let savedAt = 0;
+au.ontimeupdate = () => {
+  const t = au.currentTime, d = au.duration;
+  if (sleepAt && Date.now() >= sleepAt) return stopForSleep();   // timers can pause while the screen is off
+  if (cur < 0 || !d) return;
+  if (!seeking) showTime(t, d);
+  last.p = t / d;
+  const bar = document.querySelector('#cBar i'); if (bar && !document.hidden) bar.style.setProperty('--p', last.p);
+  if (Date.now() - savedAt > 5000) { savedAt = Date.now(); keep.set('last', last); }
+  // Shortly before the end, ask for the first two bytes of the next mezmur, so the server has it ready.
+  if (d - t < 25 && !repeat) { const id = nextId(1); if (id && id !== warmed && id !== idOf(cur)) { warmed = id; const u = srcOf(SONGS[at(id)]); if (u.startsWith(STREAM)) fetch(u, { headers: { Range: 'bytes=0-1' } }).catch(() => {}); } }
+};
+addEventListener('pagehide', () => { if (cur >= 0) keep.set('last', last); });
+/* The bar moves with the finger; the sound jumps when the finger lets go, so one drag is one request. */
+$('seek').oninput = e => { seeking = true; const v = e.target.value; e.target.style.setProperty('--p', v + '%'); if (au.duration) $('cur').textContent = fmt(v / 100 * au.duration); };
+$('seek').onchange = e => { seeking = false; if (au.duration) au.currentTime = e.target.value / 100 * au.duration; };
+
+/* Lock screen and headphone buttons (iPhone, and Telegram on computers; Android's built-in browser does not offer them) */
+function lockScreen(s, photo){
+  if (!('mediaSession' in navigator) || !window.MediaMetadata) return;
+  navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: s.artist, album: 'መዝሙር', artwork: photo ? [{ src: new URL(photo, location.href).href, sizes: '320x320', type: 'image/jpeg' }] : [] });
+}
+function lockTime(){
+  if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState || !isFinite(au.duration) || !au.duration) return;
+  try { navigator.mediaSession.setPositionState({ duration: au.duration, playbackRate: au.playbackRate, position: Math.min(au.currentTime, au.duration) }); } catch(e){}
+}
+if ('mediaSession' in navigator) Object.entries({ play: () => au.play(), pause: () => au.pause(), nexttrack: () => step(1), previoustrack: () => step(-1), seekto: e => { au.currentTime = e.seekTime; } })
+  .forEach(([k, f]) => { try { navigator.mediaSession.setActionHandler(k, f); } catch(e){} });
+
+$('play').onclick = () => { buzz('light'); toggle(); };
+$('mPlay').onclick = e => { e.stopPropagation(); buzz('light'); toggle(); };
+$('mNext').onclick = e => { e.stopPropagation(); step(1); };
+$('next').onclick = () => step(1);
+$('prev').onclick = () => { if (au.currentTime > 4) au.currentTime = 0; else step(-1); };
+$('mini').onclick = () => $('full').classList.add('open');
+$('mini').onkeydown = e => { if (e.key === 'Enter' && e.target === $('mini')) $('full').classList.add('open'); };
+$('close').onclick = () => $('full').classList.remove('open');
+/* Pull down to close the player; on the cover, swipe sideways for the next or previous mezmur */
+(() => {
+  let x = 0, y = 0, top = 0, cover = false;
+  $('full').addEventListener('touchstart', e => { const b = e.target.closest('#lyr,#infoBox'), p = e.touches[0]; top = b ? b.scrollTop : 0; cover = !!e.target.closest('#cover'); y = e.target.id !== 'seek' && p ? p.clientY : 0; x = p ? p.clientX : 0; }, { passive: true });
+  $('full').addEventListener('touchend', e => {
+    const p = e.changedTouches && e.changedTouches[0]; if (!p || !y) return;
+    const dx = p.clientX - x, dy = p.clientY - y; y = 0;
+    if (dy > 90 && top <= 0 && dy > Math.abs(dx)) $('full').classList.remove('open');
+    else if (cover && Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) { buzz(); step(dx < 0 ? 1 : -1); }
+  }, { passive: true });
+})();
+function setView(m){
+  $('full').classList.toggle('ly', m === 'ly'); $('full').classList.toggle('inf', m === 'inf');
+  [['sC', 'cov'], ['sL', 'ly'], ['sI', 'inf']].forEach(([k, v]) => { $(k).classList.toggle('on', m === v); $(k).setAttribute('aria-pressed', m === v); });
+  if (m === 'ly') loadLyrics();
+}
+const setLy = on => setView(on ? 'ly' : 'cov');
+$('sC').onclick = () => setView('cov'); $('sL').onclick = () => setView('ly'); $('sI').onclick = () => setView('inf');
+$('tgBtn').onclick = () => { if (cur >= 0) openPost(SONGS[cur]); };
+$('favF').onclick = () => { if (cur >= 0) toggleFav(cur); };
+$('shufB').onclick = () => setShuffle(!shuffle);
+$('repB').onclick = () => { repeat = !repeat; $('repB').classList.toggle('on', repeat); $('repB').setAttribute('aria-pressed', repeat); };
+$('playAll').onclick = () => { setShuffle(false); if (view.length) load(view[0], true, idsOf(view)); };
+$('shuf').onclick = () => { setShuffle(true); if (view.length) load(view[Math.floor(Math.random() * view.length)], true, idsOf(view)); };
+$('shareBtn').onclick = () => { if (cur >= 0) shareSong(SONGS[cur]); };
+
+/* Sleep timer and playback speed (a slower speed helps when learning the words) */
+let sleepMins = 0, sleepAt = 0, sleepHandle = null;
+function setSleep(m){
+  sleepMins = m; sleepAt = m ? Date.now() + m * 60000 : 0; clearTimeout(sleepHandle); if (m) sleepHandle = setTimeout(stopForSleep, m * 60000);
+  $('sleepBtn').lastChild.textContent = m ? m + ' min' : 'Sleep'; $('sleepBtn').classList.toggle('on', !!m);
+}
+function stopForSleep(){ setSleep(0); au.pause(); }
+$('sleepBtn').onclick = () => { const all = [0, 15, 30, 45]; setSleep(all[(all.indexOf(sleepMins) + 1) % 4]); };
+$('speedBtn').onclick = () => { spIdx = (spIdx + 1) % SPEEDS.length; au.defaultPlaybackRate = au.playbackRate = SPEEDS[spIdx]; $('speedBtn').lastChild.textContent = SPEEDS[spIdx] + '×'; $('speedBtn').classList.toggle('on', spIdx !== 0); };
+
+/* ---------- 7. Lyrics and the About page ---------- */
+let LYR = null, lyrP = null;   // lyrics are most of the data, so they load only when needed. Until then x.lyrics is undefined.
+let lySize = +keep.get('lySize', 20) || 20;
+function sizeLyrics(d){
+  lySize = Math.min(32, Math.max(16, lySize + d)); document.documentElement.style.setProperty('--ly', lySize + 'px');
+  $('fzD').disabled = lySize <= 16; $('fzU').disabled = lySize >= 32; if (d) keep.set('lySize', lySize);
+}
+$('fzD').onclick = () => sizeLyrics(-2); $('fzU').onclick = () => sizeLyrics(2); sizeLyrics(0);
+function putLyrics(){ if (LYR) SONGS.forEach(x => { if (x.lyrics === undefined) x.lyrics = LYR[x.id] || ''; }); }
+function loadLyrics(){
+  if (!lyrP) lyrP = loadFast('lyrics.json', LYR_V, d => d && typeof d === 'object').then(d => {
+    LYR = d; putLyrics(); if (cur >= 0) { drawLyrics(); renderInfo(SONGS[cur]); }
+    if ($('q').value.trim() && tab === 'songs') renderList();
+  }).catch(() => { lyrP = null; });
+  return lyrP;
+}
+function drawLyrics(){ [$('lyr'), $('sideLyr')].forEach(b => renderLyrics(SONGS[cur].lyrics, b)); }
+function renderLyrics(t, box = $('lyr')){
+  box.replaceChildren(); box.scrollTop = 0;
+  if (!t) return box.append(empty(LYR ? 'የዚህ መዝሙር ግጥም ገና አልተጨመረም።' : 'ግጥሙ በመጫን ላይ…'));
+  t.split(/\n\s*\n/).forEach(block => {
+    const p = el('div', 'stz');
+    block.split('\n').forEach(l => { if (l.trim()) p.append(/^\s*አዝ/.test(l) ? el('div', 'az', 'አዝ') : el('div', /^\s{3,}/.test(l) ? 'in' : '', l.trim())); });
+    box.append(p);
+  });
+}
+function openPost(s){ const u = 'https://t.me/' + (s.channel || CHANNEL) + '/' + (s.msgId || s.id); if (tg && tg.openTelegramLink) tg.openTelegramLink(u); else window.open(u, '_blank'); }
+function shareSong(s){
+  const link = APP_LINK + '?startapp=' + s.id, text = s.title + ' — ' + s.artist;
+  if (tg && tg.openTelegramLink) return tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text));
+  try { navigator.clipboard.writeText(link); $('shareBtn').textContent = '✓'; setTimeout(() => $('shareBtn').innerHTML = I.share, 1500); } catch(e){}
 }
 function renderInfo(s){
-  const b = $('infoBox'); b.innerHTML = '';
-  [['ዘማሪ · Singer', s.artist], ['ምድብ · Category', s.category || '—'], ['ርዝመት · Length', s.dur ? fmt(s.dur) : '—'], ['የተለጠፈበት · Posted', s.date || '—'], ['ግጥም · Lyrics', s.lyrics ? 'Included' : 'Not in the original post']].forEach(([k, v]) => {
-    const d = document.createElement('div'); d.className = 'irow'; const a = document.createElement('small'); a.textContent = k; const c = document.createElement('b'); c.textContent = v; d.append(a, c); b.appendChild(d);
+  const b = $('infoBox'); b.replaceChildren();
+  [['ዘማሪ · Singer', s.artist], ['ምድብ · Category', s.category ? clean(s.category) : '—'], ['ርዝመት · Length', s.dur ? fmt(s.dur) : '—'], ['የተለጠፈበት · Posted', s.date || '—'], ['ግጥም · Lyrics', s.lyrics === undefined ? '…' : s.lyrics ? 'Included' : 'Not in the original post']].forEach(([k, v]) => {
+    const d = el('div', 'irow'); d.append(el('small', '', k), el('b', '', v)); b.append(d);
   });
-  const btn = document.createElement('button'); btn.className = 'tgbtn'; btn.style.display = 'flex'; btn.textContent = 'Open original post in Telegram'; btn.onclick = () => openPost(s); b.appendChild(btn);
-  if (ADMIN) b.appendChild(adminForm(s));
+  const btn = el('button', 'tgbtn', 'Open original post in Telegram', () => openPost(s)); b.append(btn);
+  if (ADMIN) b.append(adminForm(s));
 }
+
+/* ---------- 8. Admin tools that also show in the player ---------- */
 function adminFetch(path, opt){ opt = opt || {}; opt.headers = Object.assign({ 'X-Init-Data': tg.initData }, opt.headers || {}); return fetch(STREAM + path, opt); }
 function fitJpeg(file, max){
   return new Promise((res, rej) => {
@@ -469,7 +883,7 @@ function adminForm(s, after){
       rebuildIndex(); renderList();
       if (SONGS[cur] === s) {
         $('mT').textContent = $('ttl').textContent = $('sTitle').textContent = s.title; $('mA').textContent = $('art').textContent = $('sArt').textContent = s.artist;
-        renderLyrics(s.lyrics); renderLyrics(s.lyrics, $('sideLyr')); renderInfo(s);
+        drawLyrics(); renderInfo(s);
       }
       (f.isConnected ? q('aMsg') : $('aMsg')).textContent = 'Saved ✓'; if (after) after();
     } catch(err) { q('aMsg').textContent = 'Could not save. Check your internet and try again.'; }
@@ -483,616 +897,207 @@ function adminForm(s, after){
   };
   return f;
 }
-function shareSong(s){
-  const link = APP_LINK + '?startapp=' + s.id, text = s.title + ' — ' + s.artist;
-  if (tg && tg.openTelegramLink) { tg.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(link) + '&text=' + encodeURIComponent(text)); return; }
-  try { navigator.clipboard.writeText(link); $('shareBtn').textContent = '✓'; setTimeout(() => $('shareBtn').innerHTML = I.share, 1500); } catch(e){}
-}
 
-function renderList(){
-  const q = $('q').value.trim().toLowerCase();
-  $('clr').classList.toggle('show', !!q);
-  view = SONGS.map((s,i) => i).filter(i => { const s = SONGS[i];
-    const okCat = cat === 'All' || (cat === FAV ? favs.has(String(s.id)) : s.category === cat);
-    return okCat && (!artist || s.artist === artist) && (!q || s._h.includes(q)); });
-  const key = [tab, cat, artist, q].join('|'); if (key !== lastKey) { shown = 60; lastKey = key; }
-  $('navS').classList.toggle('on', tab === 'songs' && cat === 'All' && !artist); $('navA').classList.toggle('on', tab === 'artists'); $('navF').classList.toggle('on', tab === 'songs' && cat === FAV);
-  renderSidebarCats();
-  const c = $('cats'); c.innerHTML = '';
-  if (tab === 'songs') {
-    if (artist) c.append(chip('✕ '+artist, true, () => { artist = null; renderList(); }));
-    CATS.forEach(k => c.append(chip(k, k === cat, () => { cat = k; renderList(); })));
-  }
-  $('actions').style.display = tab === 'songs' ? 'flex' : 'none';
-  $('count').textContent = view.length.toLocaleString('en') + ' መዝሙራት';
-  const box = $('list'); box.innerHTML = '';
-  if (tab === 'artists') {
-    const all = ARTISTS.filter(a => !q || a.toLowerCase().includes(q)); const names = all.slice(0, shown);
-    if (!names.length) { box.innerHTML = '<div class="empty">No singers found. Try another word.</div>'; return; }
-    names.forEach(a => {
-      const n = ACOUNT[a];
-      const r = document.createElement('div'); r.className = 'row';
-      r.innerHTML = '<button class="main"><div class="art round"></div><div class="t"><b></b><small></small></div></button>';
-      const av = r.querySelector('.art'); avatar(av, artistPhoto(a), () => initial(av, a));
-      r.querySelector('b').textContent = a;
-      r.querySelector('small').textContent = n + ' mezmur';
-      r.querySelector('.main').onclick = () => { artist = a; tab = 'songs'; cat = 'All'; $('q').value = ''; renderList(); };
-      box.appendChild(r);
-    });
-    moreBtn(box, all.length);
-    return;
-  }
-  if (!LOADED && !SONGS.length) { box.innerHTML = '<div class="empty">Loading mezmur…</div>'; return; }
-  if (!view.length) { box.innerHTML = '<div class="empty">' + (cat === FAV ? 'Tap the heart on a mezmur to save it here.' : (!q && !artist && cat !== 'All' ? 'No mezmur in this category yet.' : 'No mezmur found. Try another word.')) + '</div>'; return; }
-  view.slice(0, shown).forEach(i => {
-    const r = document.createElement('div'); r.className = 'row' + (i === cur ? ' on' : '');
-    r.innerHTML = '<button class="main"><div class="art"></div><div class="t"><b></b><small></small></div><span class="eq"><i></i><i></i><i></i></span></button><button class="icb fav" aria-label="Favorite"></button><button class="icb add" aria-label="Add to playlist">' + I.plus + '</button>';
-    r.querySelector('.add').onclick = () => openSheet(String(SONGS[i].id));
-    const av = r.querySelector('.art'); avatar(av, photoOf(i), () => paint(av, i, SONGS[i].category));
-    r.querySelector('b').textContent = SONGS[i].title;
-    r.querySelector('small').textContent = SONGS[i].artist + (SONGS[i].dur ? ' · ' + fmt(SONGS[i].dur) : '') + (SONGS[i].hidden ? '  🚫' : '');
-    const f = r.querySelector('.fav'); f.innerHTML = I.heart; f.classList.toggle('on', favs.has(String(SONGS[i].id)));
-    f.onclick = () => toggleFav(i);
-    r.querySelector('.main').onclick = () => load(i, true);
-    box.appendChild(r);
-  });
-  moreBtn(box, view.length);
-}
-function moreBtn(box, total){
-  if (total <= shown) return;
-  const b = document.createElement('button'); b.className = 'chip more'; b.textContent = 'Show more (' + (total - shown) + ' left)';
-  b.onclick = () => { shown += 60; renderList(); }; box.appendChild(b);
-}
-
-function renderLyrics(t, box){
-  box = box || $('lyr'); box.innerHTML = ''; box.scrollTop = 0;
-  if (!t) { box.append(Object.assign(document.createElement('div'), { className: 'empty', textContent: LYR ? 'Lyrics coming soon.' : 'Loading lyrics…' })); return; }
-  t.split(/\n\s*\n/).forEach(block => {
-    const p = document.createElement('div'); p.className = 'stz';
-    block.split('\n').forEach(l => { if (!l.trim()) return; const d = document.createElement('div');
-      if (/^\s*አዝ/.test(l)) { d.className = 'az'; d.textContent = 'አዝ'; } else { d.textContent = l.trim(); if (/^\s{3,}/.test(l)) d.className = 'in'; }
-      p.appendChild(d); });
-    box.appendChild(p);
-  });
-}
-
-function postUrl(s){ return 'https://t.me/' + (s.channel || CHANNEL) + '/' + (s.msgId || s.id); }
-function openPost(s){ const u = postUrl(s); if (tg && tg.openTelegramLink) tg.openTelegramLink(u); else window.open(u, '_blank'); }
-function load(i, play){
-  cur = i; const s = SONGS[i];
-  const src = srcOf(s);
-  if (src) au.src = src; else { au.pause(); au.removeAttribute('src'); au.load(); }
-  $('full').classList.toggle('noaudio', !src); $('tgBtn').style.display = src ? 'none' : 'flex';
-  $('mini').style.display = 'flex';
-  $('mT').textContent = $('ttl').textContent = s.title;
-  $('mA').textContent = $('art').textContent = s.artist;
-  loadLyrics(); renderLyrics(s.lyrics); renderLyrics(s.lyrics, $('sideLyr')); $('sTitle').textContent = s.title; $('sArt').textContent = s.artist; renderInfo(s);
-  au.defaultPlaybackRate = SPEEDS[spIdx]; au.playbackRate = SPEEDS[spIdx];
-  avatar($('mArt'), photoOf(i), () => paint($('mArt'), i, s.category)); avatar($('cover'), photoOf(i), () => paint($('cover'), i, s.category));
-  $('full').style.setProperty('--c1', theme(s.category, s.artist)[0]);
-  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: s.artist });
-  renderList(); syncFav();
-  if (play) { if (src) au.play().catch(() => {}); else { $('full').classList.add('open'); setLy(!!s.lyrics); } }
-}
-function step(d){
-  let view_ = view;
-  if (queue && queue.includes(String(SONGS[cur]?.id))) view_ = queue.map(id => SONGS.findIndex(x => String(x.id) === id)).filter(i => i >= 0);
-  else queue = null;
-  if (!view_.length) return;
-  let n;
-  if (shuffle) n = view_[Math.floor(Math.random() * view_.length)];
-  else { const p = view_.indexOf(cur); n = p < 0 ? view_[0] : view_[(p + d + view_.length) % view_.length]; }
-  load(n, true);
-}
-function toggle(){ if (cur < 0) return load(view[0] ?? 0, true); if (!srcOf(SONGS[cur])) return openPost(SONGS[cur]); au.paused ? au.play().catch(() => {}) : au.pause(); }
-function sync(){ const h = au.paused ? I.play : I.pause; $('play').innerHTML = h; $('mPlay').innerHTML = h; document.body.classList.toggle('playing', !au.paused); }
-
-au.onplay = au.onpause = sync;
-au.onended = () => repeat ? (au.currentTime = 0, au.play()) : step(1);
-au.onloadedmetadata = () => $('rem').textContent = '-' + fmt(au.duration);
-au.onerror = () => {
-  if (cur < 0) return; const c = SONGS[cur];
-  if (!c.audio && STREAM) { c._bad = true; $('full').classList.add('noaudio'); $('tgBtn').style.display = 'flex'; $('mA').textContent = 'Could not stream this one. Tap "Listen on Telegram".'; }
-  else if (c.audio) $('mA').textContent = 'Audio not found. Check the file link.';
-};
-au.ontimeupdate = () => {
-  const p = au.duration ? au.currentTime / au.duration * 100 : 0;
-  $('mBar').style.width = p + '%'; $('seek').value = p; $('seek').style.setProperty('--p', p + '%');
-  $('cur').textContent = fmt(au.currentTime); if (au.duration) $('rem').textContent = '-' + fmt(au.duration - au.currentTime);
-};
-$('seek').oninput = e => { if (au.duration) au.currentTime = e.target.value / 100 * au.duration; $('seek').style.setProperty('--p', e.target.value + '%'); };
-
-$('play').onclick = toggle;
-$('mPlay').onclick = e => { e.stopPropagation(); toggle(); };
-$('mNext').onclick = e => { e.stopPropagation(); step(1); };
-$('next').onclick = () => step(1);
-$('prev').onclick = () => au.currentTime > 4 ? au.currentTime = 0 : step(-1);
-$('mini').onclick = () => $('full').classList.add('open');
-$('mini').onkeydown = e => { if (e.key === 'Enter') $('full').classList.add('open'); };
-$('close').onclick = () => $('full').classList.remove('open');
-(() => {
-  let sy = 0, top = 0;
-  $('full').addEventListener('touchstart', e => { const b = e.target.closest('#lyr,#infoBox'); top = b ? b.scrollTop : 0; sy = e.target.id !== 'seek' && e.touches[0] ? e.touches[0].clientY : 0; }, { passive: true });
-  $('full').addEventListener('touchend', e => {
-    const ey = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientY : 0;
-    if (sy && ey - sy > 90 && top <= 0) $('full').classList.remove('open');
-    sy = 0;
-  }, { passive: true });
-})();
-function setView(m){ const f = $('full'); f.classList.toggle('ly', m === 'ly'); f.classList.toggle('inf', m === 'inf'); $('sC').classList.toggle('on', m === 'cov'); $('sL').classList.toggle('on', m === 'ly'); $('sI').classList.toggle('on', m === 'inf'); }
-function setLy(on){ setView(on ? 'ly' : 'cov'); }
-$('sC').onclick = () => setView('cov'); $('sL').onclick = () => setView('ly'); $('sI').onclick = () => setView('inf');
-$('tgBtn').onclick = () => { if (cur >= 0) openPost(SONGS[cur]); };
-$('favF').onclick = () => { if (cur >= 0) toggleFav(cur); };
-$('shufB').onclick = () => { shuffle = !shuffle; $('shufB').classList.toggle('on', shuffle); $('shuf').classList.toggle('on', shuffle); };
-$('repB').onclick = () => { repeat = !repeat; $('repB').classList.toggle('on', repeat); };
-$('playAll').onclick = () => { shuffle = false; $('shufB').classList.remove('on'); $('shuf').classList.remove('on'); load(view[0] ?? 0, true); };
-$('shuf').onclick = () => { shuffle = true; $('shufB').classList.add('on'); $('shuf').classList.add('on'); if (view.length) load(view[Math.floor(Math.random() * view.length)], true); };
-$('q').oninput = renderList;
-$('clr').onclick = () => { $('q').value = ''; renderList(); $('q').focus(); };
-
-$('navS').onclick = () => { tab = 'songs'; artist = null; cat = 'All'; $('q').value = ''; renderList(); };
-$('navA').onclick = () => { tab = 'artists'; artist = null; renderList(); };
-$('navF').onclick = () => { tab = 'songs'; artist = null; cat = FAV; $('q').value = ''; renderList(); };
-$('shareBtn').onclick = () => { if (cur >= 0) shareSong(SONGS[cur]); };
-
-/* Sleep timer and playback speed (a slower speed helps when learning the words) */
-let sleepMins = 0, sleepHandle = null;
-$('sleepBtn').onclick = () => {
-  sleepMins = [0, 15, 30, 45][([0, 15, 30, 45].indexOf(sleepMins) + 1) % 4];
-  $('sleepBtn').lastChild.textContent = sleepMins ? sleepMins + ' min' : 'Sleep'; $('sleepBtn').classList.toggle('on', !!sleepMins);
-  if (sleepHandle) clearTimeout(sleepHandle);
-  if (sleepMins) sleepHandle = setTimeout(() => { au.pause(); sleepMins = 0; $('sleepBtn').lastChild.textContent = 'Sleep'; $('sleepBtn').classList.remove('on'); }, sleepMins * 60000);
-};
-const SPEEDS = [1, 0.85, 1.15, 1.25]; let spIdx = 0;
-$('speedBtn').onclick = () => { spIdx = (spIdx + 1) % SPEEDS.length; au.defaultPlaybackRate = SPEEDS[spIdx]; au.playbackRate = SPEEDS[spIdx]; $('speedBtn').lastChild.textContent = SPEEDS[spIdx] + '×'; $('speedBtn').classList.toggle('on', spIdx !== 0); };
-
-let lySize = 20; try { lySize = +localStorage.getItem('lySize') || 20; } catch(e){}
-function sizeLyrics(d){
-  lySize = Math.min(32, Math.max(16, lySize + d)); document.documentElement.style.setProperty('--ly', lySize + 'px');
-  $('fzD').disabled = lySize <= 16; $('fzU').disabled = lySize >= 32;
-  if (d) try { localStorage.setItem('lySize', lySize); } catch(e){}
-}
-$('fzD').onclick = () => sizeLyrics(-2); $('fzU').onclick = () => sizeLyrics(2); sizeLyrics(0);
-
-/* The phone's back button closes the pop-up or the player before it closes the app */
-if (tg && tg.BackButton) {
-  const back = () => tg.BackButton[!$('sheet').hidden || $('full').classList.contains('open') ? 'show' : 'hide']();
-  document.addEventListener('DOMContentLoaded', () => { const o = new MutationObserver(back); o.observe($('full'), { attributeFilter: ['class'] }); o.observe($('sheet'), { attributeFilter: ['hidden'] }); back(); });
-  tg.BackButton.onClick(() => { if (!$('sheet').hidden) $('sheet').hidden = true; else $('full').classList.remove('open'); });
-}
-
-function rebuildIndex(){
-  ACOUNT = {};
-  SONGS.forEach(x => { x._h = (x.title + ' ' + x.artist + ' ' + (x.category || '') + ' ' + (x.lyrics || '')).toLowerCase(); ACOUNT[x.artist] = (ACOUNT[x.artist] || 0) + 1; });
-  ARTISTS = Object.keys(ACOUNT).sort((a, b) => ((a === UNK) - (b === UNK)) || ACOUNT[b] - ACOUNT[a]);
-}
-/* New channel posts, admin edits and singer photos come from the streaming service */
-/* Newest post first. Imported songs keep their original date, so old posts do not show up as new. */
-const byDate = (a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id;
-function mergeData(){
-  const known = DATA.categories;
-  const songsEd = (DATA.edits && DATA.edits.songs) || {}, amap = (DATA.edits && DATA.edits.artists) || {};
-  (DATA.new || []).forEach(n => {
-    const ex = SONGS.find(x => x.id === n.id);
-    if (!ex) { SONGS.push(n); return; }
-    ['title', 'category', 'lyrics', 'dur'].forEach(k => { if (n[k]) ex[k] = n[k]; });
-    if (n.artist && n.artist !== UNK) ex.artist = n.artist;
-  });
-  SONGS.forEach(x => { if (amap[x.artist]) { x._from = x.artist; x.artist = amap[x.artist]; } const e = songsEd[x.id]; if (e) Object.assign(x, e); });
-  SONGS = SONGS.filter(x => !x.deleted && (ADMIN || !x.hidden));
-  putLyrics();
-  SONGS.sort(byDate);
-  if (known) SONGS.forEach(x => { if (x.category && !known.includes(x.category)) x.category = ''; });
-  const ph = DATA.photos || {}; Object.keys(ph).forEach(a => { SINGER_PHOTOS[a] = STREAM + '/photo/' + ph[a]; });
-}
-let LOADED = false;
-async function fetchTimed(url, opt, ms = 12000){
-  const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const tid = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
-  try {
-    const r = await fetch(url, ctrl ? Object.assign({}, opt, { signal: ctrl.signal }) : opt);
-    return r;
-  } finally { if (tid) clearTimeout(tid); }
-}
-async function loadFast(file, ok){
-  const key = file + '?v=' + DATA_V;
-  try {
-    if ('caches' in window) {
-      const cache = await caches.open('mezmur-songs-v1');
-      const hit = await cache.match(key);
-      if (hit) { const d = await hit.json(); if (ok(d)) return d; }
-    }
-  } catch(e){}
-  let lastErr;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const r = await fetchTimed(key, {}, 15000);
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const clone = r.clone();
-      const d = await r.json();
-      if (!ok(d)) throw new Error('Bad data in ' + file);
-      try { if ('caches' in window) { const cache = await caches.open('mezmur-songs-v1'); await cache.put(key, clone); } } catch(e){}
-      return d;
-    } catch(e) { lastErr = e; if (attempt < 2) await new Promise(res => setTimeout(res, 900 * (attempt + 1))); }
-  }
-  throw lastErr || new Error('Failed to load');
-}
-/* Lyrics are most of the data, so they load after the song list is on screen. Until then x.lyrics is undefined. */
-let LYR = null, lyrP = null;
-function putLyrics(){ if (LYR) SONGS.forEach(x => { if (x.lyrics === undefined) x.lyrics = LYR[x.id] || ''; }); }
-function loadLyrics(){
-  if (!lyrP) lyrP = loadFast('lyrics.json', d => d && typeof d === 'object').then(d => {
-    LYR = d; putLyrics(); rebuildIndex();
-    if (cur >= 0) { renderLyrics(SONGS[cur].lyrics); renderLyrics(SONGS[cur].lyrics, $('sideLyr')); }
-    if ($('q').value.trim()) renderList();
-  }).catch(() => { lyrP = null; });
-  return lyrP;
-}
-async function init(){
-  $('list').innerHTML = '<div class="empty">Loading mezmur…</div>';
-  try { const cachedData = JSON.parse(localStorage.getItem('data_cache_v1') || 'null'); if (cachedData) DATA = cachedData; } catch(e){}
-
-  const songsP = loadFast('songs.json', d => d && Array.isArray(d.songs) && d.songs.length > 0);
-  const dataP = STREAM ? fetchTimed(STREAM + '/data', {}, 8000).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
-  const whoP = (STREAM && tg && tg.initData) ? fetchTimed(STREAM + '/whoami', { headers: { 'X-Init-Data': tg.initData } }, 8000).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
-
-  let baseSongs = [];
-  try {
-    const d = await songsP;
-    CHANNEL = d.channel; Object.assign(SINGER_PHOTOS, d.photos);
-    baseSongs = d.songs || [];
-    SONGS = baseSongs.map(s => Object.assign({}, s));
-    LOADED = true;
-  } catch(e) {
-    $('list').innerHTML = '<div class="empty">Could not load the song list. Check your internet connection.<br><br><button class="pill2" id="retryBtn">Tap to Retry</button></div>';
-    const rb = $('retryBtn'); if (rb) rb.onclick = init;
-    return;
-  }
-
-  if (Array.isArray(DATA.categories) && DATA.categories.length) setCats(DATA.categories);
-  mergeData(); rebuildIndex(); renderList(); sync(); loadLyrics();
-
-  const sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
-  let k = sp ? SONGS.findIndex(x => String(x.id) === sp) : -1;
-  if (k < 0 && sp && /^\d{1,3}$/.test(sp) && SONGS[parseInt(sp, 10) - 1]) k = parseInt(sp, 10) - 1;
-  if (k >= 0) { load(k, false); $('full').classList.add('open'); const s = SONGS[k]; loadLyrics().then(() => { if (cur >= 0 && SONGS[cur].id === s.id && SONGS[cur].lyrics) setLy(true); }); }
-
-  const [freshData, who] = await Promise.all([dataP, whoP]);
-  let changed = false;
-  if (freshData) {
-    DATA = freshData;
-    try { localStorage.setItem('data_cache_v1', JSON.stringify(freshData)); } catch(e){}
-    if (Array.isArray(DATA.categories) && DATA.categories.length) setCats(DATA.categories);
-    changed = true;
-  }
-  if (who && typeof who.admin === 'boolean' && who.admin !== ADMIN) { ADMIN = who.admin; changed = true; }
-  if (changed) {
-    const prevId = cur >= 0 && SONGS[cur] ? SONGS[cur].id : null;
-    SONGS = baseSongs.map(s => Object.assign({}, s));
-    mergeData(); rebuildIndex();
-    if (prevId !== null) cur = SONGS.findIndex(x => x.id === prevId);
-    renderList();
-  }
-}
-document.addEventListener('DOMContentLoaded', init);
-</script>
-
-<script>
-(() => {
-  const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls || ''; e.innerHTML = html || ''; return e; };
-  const clean = t => t.replace(/(?!♥)\p{Extended_Pictographic}\uFE0F?\s*/gu, '');
-  const box = $('homeX'), feat = $('feat'), tabs = $('tabs');
-  let last = {}; try { last = JSON.parse(localStorage.getItem('last') || '{}'); } catch(e){}
-  const save = () => { try { localStorage.setItem('last', JSON.stringify(last)); } catch(e){} };
-  const go = (t, c, a) => { tab = t; cat = c; artist = a || null; $('q').value = ''; renderList(); $('home').scrollTop = 0; };
-
-  let sugCache = null, sugAt = 0, sugLoading = false;
-  window._refreshSug = () => { sugAt = 0; if (document.body.classList.contains('home')) drawHome(); };
-
-  function localFallbackSuggestions(){
-    const favA = window._favArtists || new Set();
-    const lh = window._localHist || [];
-    const recentIds = new Set(lh.slice(-5).map(x => String(x.id)));
-    return SONGS.slice().sort((a, b) => {
-      const sa = (favA.has(a.artist) ? 5 : 0) + (recentIds.has(String(a.id)) ? -3 : 0);
-      const sb = (favA.has(b.artist) ? 5 : 0) + (recentIds.has(String(b.id)) ? -3 : 0);
-      return sb - sa;
-    }).filter((s, i, all) => all.findIndex(x => x.artist === s.artist) === i).slice(0, 8).map(s => ({ id: s.id, title: s.title, artist: s.artist, category: s.category, reason: favA.has(s.artist) ? 'Favorite singer' : 'Recently added' }));
-  }
-
-  function renderSugCards(container, list){
-    container.innerHTML = '';
-    if (!list || !list.length) { container.innerHTML = '<span class="mu">Listen to a few mezmurs to get personalized suggestions.</span>'; return; }
-    list.forEach(item => {
-      const i = SONGS.findIndex(x => String(x.id) === String(item.id));
-      if (i < 0) return;
-      const c = el('button', 'sug-card', '<div class="art"></div><b></b><small></small>');
-      const av = c.querySelector('.art'); avatar(av, photoOf(i), () => paint(av, i, SONGS[i].category));
-      if (item.reason && !/^(Recently added|Popular)$/.test(item.reason)) { const w = el('small', 'why'); w.textContent = item.reason; c.appendChild(w); }
-      c.querySelector('b').textContent = SONGS[i].title;
-      c.querySelector('small').textContent = SONGS[i].artist;
-      c.onclick = () => load(i, true);
-      container.appendChild(c);
-    });
-  }
-
-  const head = (text, more) => {
-    const h = el('div', 'hd', '<h2></h2>'); h.firstChild.textContent = text;
-    if (more) { const b = el('button', 'all', 'ሁሉም'); b.setAttribute('aria-label', 'ሁሉም ' + text); b.onclick = more; h.appendChild(b); }
-    return h;
-  };
-  /* Top of the page: the mezmur to resume, or the newest one on a first visit */
-  function drawFeatured(){
-    feat.innerHTML = '';
-    const r = SONGS.findIndex(s => s.id === last.id), i = r < 0 ? 0 : r;
-    const c = el('button', '', '<div class="art"></div><div class="t"><small class="kick"></small><b></b><small></small>' + (r < 0 ? '' : '<span id="cBar"><i></i></span>') + '</div><span class="go"></span>'); c.id = 'cont';
-    const a = c.querySelector('.art'); avatar(a, photoOf(i), () => paint(a, i, SONGS[i].category));
-    c.querySelector('.kick').textContent = r < 0 ? 'አዲስ መዝሙር' : 'ማዳመጥ ይቀጥሉ';
-    c.querySelector('b').textContent = SONGS[i].title;
-    c.querySelector('b + small').textContent = SONGS[i].artist;
-    if (r >= 0) c.querySelector('i').style.setProperty('--p', last.p || 0);
-    c.onclick = () => {
-      if (cur === i) return toggle();
-      const p = r < 0 ? 0 : last.p || 0;
-      if (srcOf(SONGS[i])) au.addEventListener('loadedmetadata', () => { if (cur === i) au.currentTime = p * au.duration; }, { once: true });
-      load(i, true);
-    };
-    feat.appendChild(c); syncFeatured();
-  }
-  function syncFeatured(){
-    const g = feat.querySelector('.go'); if (!g) return;
-    g.innerHTML = cur >= 0 && SONGS[cur] && SONGS[cur].id === last.id && !au.paused ? I.pause : I.play;
-  }
-  au.addEventListener('play', syncFeatured); au.addEventListener('pause', syncFeatured);
-
-  function drawHome(){
-    // The home page is redrawn on every play or favorite, so keep the rows where the listener left them.
-    const at = ['.sug-list', '.singers'].map(k => { const e = box.querySelector(k); return e ? e.scrollLeft : 0; });
-    drawFeatured();
-    box.innerHTML = '';
-
-    box.appendChild(head('ምድቦች'));
-    const g = el('div', 'tiles');
-    CATS.slice(1, -1).forEach(k => {
-      const n = SONGS.filter(s => s.category === k).length; if (!n) return;
-      const t = theme(k), b = el('button', 'tile', t[1] + '<span><b></b><small></small></span>'); b.style.background = t[0];
-      b.querySelector('b').textContent = clean(k).replace(' መዝሙራት', '').replace(/^የ/, '');
-      b.querySelector('small').textContent = n + (/መዝሙራት/.test(k) ? ' መዝሙራት' : ' ክፍሎች');
-      b.onclick = () => go('songs', k); g.appendChild(b);
-    });
-    g.classList.toggle('two', g.children.length % 3 === 1);
-    box.appendChild(g);
-
-    box.appendChild(head('ለእርስዎ የተመረጡ'));
-    const sugRow = el('div', 'sug-list');
-    box.appendChild(sugRow);
-    const showSug = list => { sugLoading = false; sugCache = list; sugAt = Date.now(); renderSugCards(box.querySelector('.sug-list'), list); };
-    if (sugCache && (sugLoading || Date.now() - sugAt < 60000)) renderSugCards(sugRow, sugCache);
-    else if (STREAM) {
-      sugRow.innerHTML = '<span class="mu">በመጫን ላይ…</span>';
-      if (!sugLoading) {
-        sugLoading = true;
-        api('GET', '/api/mezmurs/suggested?limit=8').then(d => showSug(d.suggestions || [])).catch(() => showSug(localFallbackSuggestions()));
-      }
-    } else renderSugCards(sugRow, localFallbackSuggestions());
-
-    box.appendChild(head('ዘማሪያን', () => go('artists', 'All')));
-    const row = el('div', 'singers');
-    ARTISTS.filter(a => a !== UNK).slice(0, 10).forEach(name => {
-      const b = el('button', '', '<div class="art round"></div><span></span>'), a = b.querySelector('.art');
-      avatar(a, artistPhoto(name), () => initial(a, name));
-      b.querySelector('span').textContent = name; b.onclick = () => go('songs', 'All', name); row.appendChild(b);
-    });
-    box.appendChild(row);
-    sugRow.scrollLeft = at[0]; row.scrollLeft = at[1];
-  }
-
-  const oldRender = renderList;
-  function openAdmin(){
-    tab = 'admin'; renderList(); $('home').scrollTop = 0;
-    if (window._admin) return _admin();
-    if ($('admJs')) return;
-    $('adminX').textContent = 'Loading…';
-    const s = document.createElement('script'); s.id = 'admJs'; s.src = 'admin.js?v=5';
-    s.onload = () => { if (!window._admin) $('adminX').textContent = 'Could not open the admin page.'; };
-    s.onerror = () => { s.remove(); $('adminX').textContent = 'Could not load the admin page. Check your internet and tap Admin again.'; };
-    document.head.appendChild(s);
-  }
-  $('navD').onclick = openAdmin;
-  renderList = function(){
-    const adminPage = tab === 'admin';
-    document.body.classList.toggle('adminp', adminPage); $('navD').style.display = ADMIN ? '' : 'none'; $('navD').classList.toggle('on', adminPage);
-    if (adminPage) { ['navS', 'navA', 'navF'].forEach(k => $(k).classList.remove('on')); drawTabs(); return; }
-    oldRender();
-    const home = tab === 'songs' && cat === 'All' && !artist && !$('q').value.trim() && SONGS.length > 0;
-    document.body.classList.toggle('home', home);
-    if (home) drawHome();
-    if (tab === 'artists') {
-      const favA = window._favArtists || new Set();
-      document.querySelectorAll('#list .row').forEach(r => {
-        const bEl = r.querySelector('b'); if (!bEl) return;
-        const aName = bEl.textContent;
-        if (aName === UNK) return;
-        const btn = document.createElement('button');
-        btn.className = 'icb fav' + (favA.has(aName) ? ' on' : '');
-        btn.setAttribute('aria-label', 'Favorite singer');
-        btn.innerHTML = I.heart;
-        btn.onclick = e => { e.stopPropagation(); if (window._toggleFavArtist) window._toggleFavArtist(aName); };
-        r.appendChild(btn);
-      });
-    }
-    document.querySelectorAll('#cats button, #sideCats button, #list small').forEach(e => e.textContent = clean(e.textContent));
-    drawTabs();
-  };
-  function drawTabs(){
-    tabs.innerHTML = '';
-    const items = [['ዋና', I.home, tab === 'songs' && cat !== FAV, () => go('songs', 'All')], ['ዘማሪያን', I.user, tab === 'artists', () => go('artists', 'All')], ['ተወዳጅ', I.heart, tab === 'songs' && cat === FAV, () => go('songs', FAV)]];
-    if (ADMIN) items.push(['አስተዳዳሪ', I.shield, tab === 'admin', openAdmin]);
-    items.forEach(([t, icon, on, fn]) => { const b = el('button', on ? 'on' : '', icon + '<span>' + t + '</span>'); if (on) b.setAttribute('aria-current', 'page'); b.onclick = fn; tabs.appendChild(b); });
-  }
-  $('q').oninput = renderList;
-
-  const oldLoad = load;
-  load = function(i, play){ const id = SONGS[i].id; if (last.id !== id) { last = { id, p: 0 }; save(); } oldLoad(i, play); if (window._onSongLoad) window._onSongLoad(i); };
-  let saved = 0;
-  au.addEventListener('timeupdate', () => {
-    if (cur < 0 || !au.duration) return;
-    last = { id: SONGS[cur].id, p: au.currentTime / au.duration };
-    const bar = document.querySelector('#cBar i');
-    const titleEl = document.querySelector('#cont b');
-    if (bar && titleEl && titleEl.textContent === SONGS[cur].title) bar.style.setProperty('--p', last.p);
-    if (Date.now() - saved > 3000) { saved = Date.now(); save(); }
-  });
-})();
-</script>
-
-<script>
-(function(){
-  const tg = window.Telegram && window.Telegram.WebApp;
-  function syncVh(){
-    const h = (tg && tg.viewportStableHeight) || window.innerHeight;
-    document.documentElement.style.setProperty('--tg-vh', h + 'px');
-    const inset = k => ((tg && tg.safeAreaInset && tg.safeAreaInset[k]) || 0) + ((tg && tg.contentSafeAreaInset && tg.contentSafeAreaInset[k]) || 0);
-    const top = tg && tg.isFullscreen && inset('top') < 80 && innerHeight > innerWidth ? 96 : inset('top');   // some Android versions report 0 here
-    [['--tg-top', top], ['--tg-bottom', inset('bottom')]].forEach(([k, v]) => v > 0 ? document.documentElement.style.setProperty(k, v + 'px') : document.documentElement.style.removeProperty(k));
-  }
-  if (tg) {
-    try { tg.ready(); tg.expand(); } catch(e){}
-    try { tg.onEvent('viewportChanged', syncVh); tg.onEvent('contentSafeAreaChanged', syncVh); tg.onEvent('safeAreaChanged', syncVh); tg.onEvent('fullscreenChanged', syncVh); if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch(e){}
-  }
-  window.addEventListener('resize', syncVh);
-  syncVh();
-})();
-</script>
-
-<div id="sheet" role="dialog" aria-modal="true" hidden><div class="box"><button class="pill2" id="shX">Close</button><div id="shBody"></div><div class="mu" id="shMsg" role="status"></div></div></div>
-<script>
-let queue = null, lists = [];
-let clientId = '';
-try { clientId = localStorage.getItem('cid') || ''; if (!clientId) { clientId = 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('cid', clientId); } } catch(e) { clientId = 'c_anon'; }
-let favArtists = new Set();
-try { favArtists = new Set(JSON.parse(localStorage.getItem('favA') || '[]')); } catch(e){}
-window._favArtists = favArtists;
-let localHist = [];
-try { localHist = JSON.parse(localStorage.getItem('lhist') || '[]'); } catch(e){}
-window._localHist = localHist;
-
-function el(tag, cls, text, fn){ const e = document.createElement(tag); e.className = cls; e.textContent = text; if (fn) e.onclick = fn; return e; }
-function line(...kids){ const d = el('div', 'line', ''); d.append(...kids); $('shBody').append(d); return d; }
+/* ---------- 9. Saved things: favorites, followed singers, playlists, history ---------- */
+const clientId = (() => { try { let c = localStorage.getItem('cid') || ''; if (!c) { c = 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem('cid', c); } return c; } catch(e) { return 'c_anon'; } })();
 async function api(method, path, body){
   const r = await fetch(STREAM + path, { method, headers: { 'Content-Type': 'application/json', 'X-Init-Data': (tg && tg.initData) || '', 'X-Client-Id': clientId }, body: body && JSON.stringify(body) });
   const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || 'Something went wrong. Try again.'); return d;
 }
+function toggleFav(i){
+  const id = idOf(i); buzz('light'); favs.has(id) ? favs.delete(id) : favs.add(id);
+  keep.set('fav', [...favs]); keep.set('favAt', Date.now()); clearTimeout(cloudT); cloudT = setTimeout(cloudSave, 1500);
+  if (cat === FAV && tab === 'songs') return renderList(), syncFav();
+  document.querySelectorAll('#list .row').forEach(r => { if (r.dataset.id === id) r.querySelector('.fav').classList.toggle('on', favs.has(id)); }); syncFav();
+}
+function syncFav(){ const on = cur >= 0 && favs.has(idOf(cur)); $('favF').classList.toggle('on', on); $('favF').setAttribute('aria-pressed', on); }
+/* Favorites are also kept in the listener's own Telegram cloud, so they come back on a new phone. One value holds up to 4096 letters. */
+let cloudT = 0; const CLOUD = ['fav0', 'fav1', 'fav2', 'fav3', 'fav4'];
+function cloudSave(){
+  const all = [...favs].join(','); if (!tgHas('6.9') || all.length > 4000 * CLOUD.length) return;
+  try { CLOUD.forEach((k, n) => tg.CloudStorage.setItem(k, all.slice(n * 4000, n * 4000 + 4000))); tg.CloudStorage.setItem('favAt', String(keep.get('favAt', 0))); } catch(e){}
+}
+function cloudLoad(){
+  if (!tgHas('6.9')) return;
+  try { tg.CloudStorage.getItems([...CLOUD, 'favAt'], (err, d) => {
+    if (err || !d) return;
+    const ids = CLOUD.map(k => d[k] || '').join('').split(',').filter(x => /^\d+$/.test(x)), theirs = +d.favAt || 0, mine = +keep.get('favAt', 0);
+    const join = !mine && favs.size;   // a phone that had favorites before they were synced: keep both sides
+    if (theirs > mine) { favs = new Set(join ? [...favs, ...ids] : ids); keep.set('fav', [...favs]); keep.set('favAt', join ? Date.now() : theirs); renderList(); syncFav(); if (join) cloudSave(); }
+    else if (mine > theirs || (!theirs && favs.size)) { if (!mine) keep.set('favAt', Date.now()); cloudSave(); }
+  }); } catch(e){}
+}
+function syncFavArtist(){
+  const b = $('favArtBtn'); if (cur < 0 || !SONGS[cur] || SONGS[cur].artist === UNK) { b.style.display = 'none'; return; }
+  const on = favArtists.has(SONGS[cur].artist); b.style.display = 'inline-flex'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  b.innerHTML = I.heart + (on ? 'Following' : 'Follow');
+}
+function setFavArtists(list){ favArtists = new Set(list); keep.set('favA', list); syncFavArtist(); }
+async function toggleFavArtist(name){
+  if (!name || name === UNK) return;
+  const on = !favArtists.has(name), put = (l, yes) => yes ? [...l, name] : l.filter(x => x !== name); buzz('light');
+  const draw = () => { sugIds = null; if (tab === 'artists' || document.body.classList.contains('home')) renderList(); };
+  setFavArtists(put([...favArtists], on)); draw();
+  if (!(tg && tg.initData)) return;
+  try { setFavArtists((await api(on ? 'POST' : 'DELETE', '/api/artists/' + encodeURIComponent(name) + '/favorite')).artists); } catch(e) { setFavArtists(put([...favArtists], !on)); draw(); }
+}
+$('favArtBtn').onclick = () => { if (cur >= 0) toggleFavArtist(SONGS[cur].artist); };
+
+/* What was played: on the phone for suggestions, and one line per play on the server for play counts */
+function remember(x){
+  if (cur < 0) return; const s = SONGS[cur], l = hist[hist.length - 1];
+  if (l && l.id === s.id && !(l.done || l.skip)) Object.assign(l, x); else hist.push({ id: s.id, artist: s.artist, category: s.category || '', ts: Date.now(), ...x });
+  if (hist.length > 200) hist.splice(0, hist.length - 200); keep.set('lhist', hist);
+}
+function sendListen(eventType){ const s = SONGS[cur]; api('POST', '/api/events/listen', { mezmurId: String(s.id), artist: s.artist, category: s.category || '', eventType }).catch(() => {}); }
+let beatAt = Date.now();
+function beat(){ if (Date.now() - beatAt < 290000 || (document.hidden && au.paused)) return; beatAt = Date.now(); api('POST', '/api/presence/heartbeat').catch(() => {}); }
+setInterval(beat, 60000); document.addEventListener('visibilitychange', beat);
+
+/* Pop-up: playlists and the "more" menu of a mezmur */
+let lists = keep.get('pls', []), listsAt = 0;
+const setLists = d => { lists = d.playlists; listsAt = Date.now(); keep.set('pls', lists); if (!$('mine').hidden) drawMine(); };
+function line(...kids){ const d = el('div', 'line'); d.append(...kids); $('shBody').append(d); return d; }
+function openPop(){ $('shBody').replaceChildren(); $('shMsg').textContent = ''; $('sheet').classList.remove('page'); $('sheet').hidden = false; $('sheet').querySelector('.box').scrollTop = 0; }
 async function run(fn){
   const box = $('shBody'); if (box.inert) return; box.inert = true; $('shMsg').textContent = 'Loading…';
   try { await fn(); $('shMsg').textContent = ''; } catch(e) { $('shMsg').textContent = e.message; }
   box.inert = false;
 }
 function namer(label, value, fn){
-  const i = document.createElement('input'); i.value = value; i.maxLength = 60; i.placeholder = 'Name';
+  const i = el('input'); i.value = value; i.maxLength = 60; i.placeholder = 'Name'; i.setAttribute('aria-label', 'Playlist name');
   line(i, el('button', 'pill2', label, () => run(() => fn(i.value))));
 }
-function openSheet(song){ $('sheet').classList.remove('page'); $('sheet').hidden = false; $('shBody').innerHTML = ''; run(async () => { lists = (await api('GET', '/api/playlists')).playlists; drawLists(song); }); }
+function songSheet(i){
+  const s = SONGS[i], id = idOf(i); openPop(); line(el('b', 'grow', s.title));
+  const item = (icon, text, fn) => { const b = el('button', 'grow act', '', () => { $('sheet').hidden = true; fn(); }); b.innerHTML = icon; b.append(text); line(b); };
+  if (cur >= 0 && at(id) !== cur) item(I.next, 'ቀጥሎ አጫውት', () => { queue = queue.filter(x => x !== id); queue.splice(queue.indexOf(idOf(cur)) + 1, 0, id); if (!base.includes(id)) base = [...base, id]; });
+  item(I.plus, 'ወደ ዝርዝር ጨምር', () => openSheet(id));
+  if (!artist && s.artist !== UNK) item(I.user, 'የ' + s.artist + ' መዝሙራት', () => go('songs', 'All', s.artist));
+  item(I.share, 'አጋራ', () => shareSong(s));
+}
+function openSheet(song){ openPop(); run(async () => { setLists(await api('GET', '/api/playlists')); drawLists(song); }); }
 function drawLists(song){
-  $('shBody').innerHTML = ''; line(el('b', 'grow', song ? 'Add to playlist' : 'My playlists'));
+  $('shBody').replaceChildren(); line(el('b', 'grow', song ? 'Add to playlist' : 'My playlists'));
   if (!lists.length) line(el('span', 'mu', 'No playlists yet. Create one below.'));
   lists.forEach(p => {
     const has = song && p.items.includes(song);
     line(el('button', 'grow', p.name + ' (' + p.items.length + ')' + (has ? ' ✓' : ''), () => song ? run(async () => {
-      lists = (await (has ? api('DELETE', '/api/playlists/' + p.id + '/items/' + song) : api('POST', '/api/playlists/' + p.id + '/items', { mezmurId: song }))).playlists; drawLists(song); }) : drawOne(p.id)));
+      setLists(await (has ? api('DELETE', '/api/playlists/' + p.id + '/items/' + song) : api('POST', '/api/playlists/' + p.id + '/items', { mezmurId: song }))); drawLists(song); }) : drawOne(p.id)));
   });
-  namer('Create', '', async v => { lists = (await api('POST', '/api/playlists', { name: v })).playlists; drawLists(song); });
+  namer('Create', '', async v => { const d = await api('POST', '/api/playlists', { name: v }); if (song) setLists(await api('POST', '/api/playlists/' + d.playlist.id + '/items', { mezmurId: song })); else setLists(d); drawLists(song); });
 }
+const playList = (p, i) => { $('sheet').hidden = true; load(i, true, p.items); };
 function drawOne(id){
-  const p = lists.find(x => x.id === id); $('shBody').innerHTML = ''; $('shMsg').textContent = '';
+  const p = lists.find(x => x.id === id); $('shBody').replaceChildren(); $('shMsg').textContent = ''; if (!p) return drawLists();
   line(el('button', 'pill2', 'Back', () => drawLists()), el('b', 'grow', p.name));
-  namer('Rename', p.name, async v => { lists = (await api('PATCH', '/api/playlists/' + id, { name: v })).playlists; drawOne(id); });
-  const songs = p.items.map(k => SONGS.findIndex(x => String(x.id) === k)).filter(i => i >= 0);
-  const play = i => { queue = p.items.slice(); $('sheet').hidden = true; load(i, true); };
-  if (!songs.length) line(el('span', 'mu', 'Empty. Use ＋ on a mezmur to add it.'));
-  else line(el('button', 'pill2', 'Play all', () => play(songs[0])));
-  songs.forEach(i => line(el('button', 'grow', SONGS[i].title, () => play(i)), el('button', 'pill2', 'Remove', () => run(async () => {
-    lists = (await api('DELETE', '/api/playlists/' + id + '/items/' + SONGS[i].id)).playlists; drawOne(id); }))));
-  const del = el('button', 'pill2', 'Delete playlist', () => { if (del.dataset.sure) run(async () => { lists = (await api('DELETE', '/api/playlists/' + id)).playlists; drawLists(); }); else { del.dataset.sure = 1; del.textContent = 'Tap again to delete'; } });
+  namer('Rename', p.name, async v => { setLists(await api('PATCH', '/api/playlists/' + id, { name: v })); drawOne(id); });
+  const songs = p.items.map(at).filter(i => i >= 0);
+  line(songs.length ? el('button', 'pill2', 'Play all', () => playList(p, songs[0])) : el('span', 'mu', 'Empty. Use ⋮ on a mezmur to add it.'));
+  songs.forEach(i => line(el('button', 'grow', SONGS[i].title, () => playList(p, i)), el('button', 'pill2', 'Remove', () => run(async () => { setLists(await api('DELETE', '/api/playlists/' + id + '/items/' + idOf(i))); drawOne(id); }))));
+  const del = el('button', 'pill2', 'Delete playlist', () => { if (del.dataset.sure) run(async () => { setLists(await api('DELETE', '/api/playlists/' + id)); drawLists(); }); else { del.dataset.sure = 1; del.textContent = 'Tap again to delete'; } });
   line(del);
 }
-function setCats(c){ CATS.splice(1, CATS.length - 2, ...c); DATA.categories = c; SONGS.forEach(s => { if (s.category && !c.includes(s.category)) s.category = ''; }); }
-async function loadCats(){ if (!STREAM) return; try { const c = (await api('GET', '/api/categories')).categories; CATS.splice(1, CATS.length - 2, ...c); DATA.categories = c; } catch(e) {} }
-/* Favorite artists */
-function syncFavArtist(){
-  const btn = $('favArtBtn'); if (!btn) return;
-  if (cur < 0 || !SONGS[cur] || SONGS[cur].artist === UNK) { btn.style.display = 'none'; return; }
-  const a = SONGS[cur].artist, on = favArtists.has(a);
-  btn.style.display = 'inline-flex';
-  btn.classList.toggle('on', on);
-  btn.innerHTML = I.heart + (on ? 'Following' : 'Follow');
+/* My page: playlists above the favorites */
+function drawMine(){
+  const box = $('mine'); if (!(tg && tg.initData) && !lists.length) return box.replaceChildren(head('ተወዳጆች'));
+  if (Date.now() - listsAt > 300000) { listsAt = Date.now(); api('GET', '/api/playlists').then(setLists).catch(() => {}); }
+  const h = el('div', 'hd'); h.append(el('h2', '', 'የእኔ ዝርዝሮች'), el('button', 'all', '＋ አዲስ', () => openSheet()));
+  box.replaceChildren(h, ...lists.map(p => {
+    const r = el('div', 'row'), n = p.items.map(at).filter(i => i >= 0); r.innerHTML = '<button class="main"><div class="art"></div><div class="t"><b></b><small></small></div></button>';
+    const av = r.querySelector('.art'); if (n.length) avatar(av, photoOf(n[0]), () => paint(av, n[0], SONGS[n[0]].category)); else { av.style.background = tone(p.name); av.innerHTML = I.list; }
+    r.querySelector('b').textContent = p.name; r.querySelector('small').textContent = n.length + ' መዝሙራት';
+    r.firstChild.onclick = () => { openPop(); drawOne(p.id); };
+    if (n.length) { const b = el('button', 'icb', '', () => playList(p, n[0])); b.setAttribute('aria-label', 'Play ' + p.name); b.innerHTML = I.play; r.append(b); }
+    return r;
+  }), head('ተወዳጆች'));
+  if (!lists.length) h.after(el('p', 'mu', 'ለጸሎት፣ ለጉዞ ወይም ለጉባኤ የራስዎን ዝርዝር ያዘጋጁ።'));
 }
-async function toggleFavArtist(name){
-  if (!name || name === UNK) return;
-  const on = favArtists.has(name);
-  on ? favArtists.delete(name) : favArtists.add(name);
-  try { localStorage.setItem('favA', JSON.stringify([...favArtists])); } catch(e){}
-  syncFavArtist(); renderList(); if (window._refreshSug) window._refreshSug();
-  if (STREAM && tg && tg.initData) {
-    try {
-      const d = await api(on ? 'DELETE' : 'POST', '/api/artists/' + encodeURIComponent(name) + '/favorite');
-      if (Array.isArray(d.artists)) { favArtists = new Set(d.artists); window._favArtists = favArtists; localStorage.setItem('favA', JSON.stringify(d.artists)); syncFavArtist(); renderList(); }
-    } catch(e){}
-  }
-}
-window._toggleFavArtist = toggleFavArtist;
-$('favArtBtn').onclick = () => { if (cur >= 0) toggleFavArtist(SONGS[cur].artist); };
-
-/* Listening events & debounced play tracking */
-let playLoggedForCur = false, curStartedAt = 0;
-window._onSongLoad = () => { playLoggedForCur = false; curStartedAt = Date.now(); syncFavArtist(); };
-function sendListen(eventType, idx){
-  if (idx < 0 || !SONGS[idx]) return;
-  const s = SONGS[idx];
-  const durSec = Math.round(au.currentTime || 0);
-  if (eventType === 'start' || eventType === 'complete') {
-    localHist.push({ id: s.id, artist: s.artist, category: s.category, ts: Date.now() });
-    if (localHist.length > 100) localHist.splice(0, localHist.length - 100);
-    try { localStorage.setItem('lhist', JSON.stringify(localHist)); } catch(e){}
-  }
-  if (!STREAM) return;
-  api('POST', '/api/events/listen', {
-    mezmurId: String(s.id), artist: s.artist, category: s.category || '',
-    eventType, durationSeconds: durSec,
-    completed: eventType === 'complete', skipped: eventType === 'skip', replayed: eventType === 'replay'
-  }).catch(() => {});
-}
-au.addEventListener('play', () => {
-  if (cur < 0) return;
-  if (!playLoggedForCur) { playLoggedForCur = true; sendListen('start', cur); }
-  else if (au.currentTime < 2 && Date.now() - curStartedAt > 15000) { sendListen('replay', cur); }
-});
-au.addEventListener('ended', () => { if (cur >= 0) sendListen('complete', cur); });
-const origStep = step;
-step = function(d){
-  if (cur >= 0 && au.currentTime > 1 && au.duration && au.currentTime / au.duration < 0.5) sendListen('skip', cur);
-  origStep(d);
-};
-
-/* Presence heartbeat (~60s while active) */
-function sendHeartbeat(){ if (STREAM && document.visibilityState === 'visible') api('POST', '/api/presence/heartbeat').catch(() => {}); }
-setInterval(sendHeartbeat, 60000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sendHeartbeat(); });
-
-document.addEventListener('DOMContentLoaded', () => {
-  sendHeartbeat();
-  if (STREAM && tg && tg.initData) {
-    api('GET', '/api/artists/favorites').then(d => {
-      if (Array.isArray(d.artists)) { favArtists = new Set(d.artists); window._favArtists = favArtists; localStorage.setItem('favA', JSON.stringify(d.artists)); syncFavArtist(); renderList(); }
-    }).catch(() => {});
-  }
-});
-
 $('plOpen').onclick = () => openSheet();
-$('plAdd').onclick = () => { if (cur >= 0) openSheet(String(SONGS[cur].id)); };
+$('plAdd').onclick = () => { if (cur >= 0) openSheet(idOf(cur)); };
 $('shX').onclick = () => { $('sheet').hidden = true; };
 $('sheet').onclick = e => { if (e.target === $('sheet')) $('sheet').hidden = true; };
+
+/* ---------- 10. Buttons around the lists, and the space Telegram leaves ---------- */
+let typing = 0;
+$('q').oninput = () => { clearTimeout(typing); typing = setTimeout(renderList, 120); loadLyrics(); };
+$('q').onfocus = () => loadLyrics();
+$('q').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };   // puts the keyboard away
+$('clr').onclick = () => { $('q').value = ''; renderList(); $('q').focus(); };
+$('navS').onclick = () => go('songs', 'All', null, true); $('navA').onclick = () => go('artists', 'All', null, true); $('navF').onclick = () => go('songs', FAV, null, true); $('navD').onclick = openAdmin;
+function syncVh(){
+  const root = document.documentElement.style, h = (tg && tg.viewportStableHeight) || innerHeight; root.setProperty('--tg-vh', h + 'px');
+  const inset = k => ((tg && tg.safeAreaInset && tg.safeAreaInset[k]) || 0) + ((tg && tg.contentSafeAreaInset && tg.contentSafeAreaInset[k]) || 0);
+  const top = tg && tg.isFullscreen && inset('top') < 80 && innerHeight > innerWidth ? 96 : inset('top');   // some Android versions report 0 here
+  [['--tg-top', top], ['--tg-bottom', inset('bottom')]].forEach(([k, v]) => v > 0 ? root.setProperty(k, v + 'px') : root.removeProperty(k));
+}
+if (tg) {
+  try { tg.ready(); tg.expand(); if (tg.requestFullscreen) tg.requestFullscreen(); } catch(e){}
+  try { ['viewportChanged', 'contentSafeAreaChanged', 'safeAreaChanged', 'fullscreenChanged'].forEach(k => tg.onEvent(k, syncVh)); if (tg.disableVerticalSwipes) tg.disableVerticalSwipes(); } catch(e){}
+  if (tg.BackButton) { const o = new MutationObserver(syncBack); o.observe($('full'), { attributeFilter: ['class'] }); o.observe($('sheet'), { attributeFilter: ['hidden'] }); tg.BackButton.onClick(goBack); }
+}
+addEventListener('resize', syncVh); syncVh();
+
+/* ---------- 11. Loading ---------- */
+const byDate = (a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id;   // newest post first; imported songs keep their original date
+function setCats(c){ CATS.splice(1, CATS.length - 2, ...c); DATA.categories = c; SONGS.forEach(s => { if (s.category && !c.includes(s.category)) s.category = ''; }); }
+/* New channel posts, admin edits and singer photos come from the streaming service */
+function mergeData(songs){
+  const e = DATA.edits || {}, songsEd = e.songs || {}, amap = e.artists || {}, known = DATA.categories, byId = new Map();
+  SONGS = songs.map(s => ({ ...s })); SONGS.forEach(s => byId.set(s.id, s));
+  (DATA.new || []).forEach(n => {
+    const ex = byId.get(n.id); if (!ex) { SONGS.push({ ...n }); return; }
+    ['title', 'category', 'lyrics', 'dur'].forEach(k => { if (n[k]) ex[k] = n[k]; }); if (n.artist && n.artist !== UNK) ex.artist = n.artist;
+  });
+  SONGS.forEach(x => { if (amap[x.artist]) { x._from = x.artist; x.artist = amap[x.artist]; } if (songsEd[x.id]) Object.assign(x, songsEd[x.id]); });
+  SONGS = SONGS.filter(x => !x.deleted && (ADMIN || !x.hidden)).sort(byDate); putLyrics();
+  if (known) SONGS.forEach(x => { if (x.category && !known.includes(x.category)) x.category = ''; });
+  Object.entries(DATA.photos || {}).forEach(([a, k]) => { SINGER_PHOTOS[a] = STREAM + '/photo/' + k; });
+  rebuildIndex();
+}
+async function fetchTimed(url, opt, ms){ const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { return await fetch(url, { ...opt, signal: c.signal }); } finally { clearTimeout(t); } }
+/* Reads a data file from the phone when this version is already there. Older versions are thrown away. */
+async function loadFast(file, v, ok){
+  const url = file + '?v=' + v, box = 'caches' in window ? await caches.open('mezmur-songs-v1').catch(() => null) : null;
+  try { const hit = box && await box.match(url); if (hit) { const d = await hit.json(); if (ok(d)) return d; } } catch(e){}
+  for (let n = 1; ; n++) {
+    try {
+      const r = await fetchTimed(url, {}, 20000); if (!r.ok) throw new Error('HTTP ' + r.status);
+      const copy = r.clone(), d = await r.json(); if (!ok(d)) throw new Error('Bad data in ' + file);
+      if (box) try { for (const k of await box.keys()) if (new URL(k.url).pathname.endsWith('/' + file)) await box.delete(k); await box.put(url, copy); } catch(e){}
+      return d;
+    } catch(e) { if (n === 3) throw e; await new Promise(res => setTimeout(res, 900 * n)); }
+  }
+}
+async function init(){
+  renderList(); DATA = { ...DATA, ...keep.get('data_cache_v1', {}) };
+  const get = (path, opt) => fetchTimed(STREAM + path, opt, 8000).then(r => r.ok ? r.json() : null).catch(() => null);
+  const dataP = get('/data'), meP = tg && tg.initData ? get('/whoami', { headers: { 'X-Init-Data': tg.initData } }) : null;
+  if (!meP) { beatAt = 0; beat(); }   // /whoami already tells the server that this listener is here
+  let songs;
+  try { const d = await loadFast('songs.json', DATA_V, d => d && Array.isArray(d.songs) && d.songs.length > 0); CHANNEL = d.channel; Object.assign(SINGER_PHOTOS, d.photos); songs = d.songs; LOADED = true; }
+  catch(e) { const b = el('div', 'empty', 'የመዝሙር ዝርዝሩ አልተጫነም። ኢንተርኔትዎን ያረጋግጡ።'); b.append(el('button', 'pill2 wide', 'እንደገና ሞክር', init)); $('list').replaceChildren(b); return; }
+  if (Array.isArray(DATA.categories) && DATA.categories.length) setCats(DATA.categories);
+  mergeData(songs); renderList(); sync(); cloudLoad();
+
+  const sp = tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param;
+  let k = sp ? at(sp) : -1; if (k < 0 && sp && /^\d{1,3}$/.test(sp) && SONGS[sp - 1]) k = sp - 1;
+  if (k >= 0) { const id = idOf(k); load(k, false, [id, ...idsOf(view)]); $('full').classList.add('open'); loadLyrics().then(() => { if (cur >= 0 && idOf(cur) === id && SONGS[cur].lyrics) setView('ly'); }); }
+
+  const [fresh, me] = await Promise.all([dataP, meP]);
+  if (me) {
+    if (Array.isArray(me.artists)) setFavArtists(me.artists);
+    if (Array.isArray(me.recent) && hist.length < 5) hist = me.recent.reverse().map(r => { const s = SONGS[at(r.song)]; return s && { id: s.id, artist: s.artist, category: s.category || '', ts: r.ts }; }).filter(Boolean);
+  }
+  const admin = !!(me && me.admin), same = !fresh || JSON.stringify(fresh) === JSON.stringify(keep.get('data_cache_v1', 0));
+  if (same && admin === ADMIN) { if (me) { sugIds = null; if (isHome()) drawHome(); } return; }   // nothing new, so nothing to draw again
+  if (fresh) { DATA = fresh; keep.set('data_cache_v1', fresh); if (Array.isArray(DATA.categories) && DATA.categories.length) setCats(DATA.categories); }
+  ADMIN = admin; const id = cur >= 0 ? idOf(cur) : null;
+  mergeData(songs); if (id !== null) { cur = at(id); if (cur >= 0) renderInfo(SONGS[cur]); }
+  sugIds = null; renderList();
+}
+init();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
-</html>
+</html>

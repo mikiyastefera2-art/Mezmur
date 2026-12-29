@@ -1,8 +1,8 @@
 /* Admin page. index.html loads this file only when an admin opens the Admin tab. */
 (() => {
   document.head.appendChild(document.createElement('style')).textContent = `
-#adminX{--bar:#4557C4;max-width:900px;margin:0 auto;padding:0}
-html[data-theme="night"] #adminX{--bar:#7F90F0}
+#adminX{--bar:#2F7A63;max-width:900px;margin:0 auto;padding:0}
+html[data-theme="night"] #adminX{--bar:#6FB39B}
 #adminX h1{font-family:"Noto Serif Ethiopic",serif;font-size:24px}
 #adminX h2{font-size:17px;margin:24px 0 8px;line-height:1.5}
 #adminX .nav{display:flex;gap:8px;overflow-x:auto;margin:8px -16px 14px;padding:2px 16px;scrollbar-width:none}
@@ -43,13 +43,6 @@ html[data-theme="night"] #adminX{--bar:#7F90F0}
   const store = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e) { return false; } };
   const stored = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch(e) { return null; } };
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  /* Compares names without punctuation and without letters that sound the same (ሐ/ኀ/ሀ, ሠ/ሰ, ዐ/አ, ፀ/ጸ) */
-  const TWIN = { 0x1210: 0x1200, 0x1280: 0x1200, 0x1220: 0x1230, 0x12D0: 0x12A0, 0x1340: 0x1338 };
-  const norm = s => String(s || '').toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, '').replace(/[ሐ-ሗኀ-ኇሠ-ሧዐ-ዖፀ-ፆ]/g, c => { const n = c.charCodeAt(0); return String.fromCharCode(TWIN[n & ~7] + (n & 7)); }).replace(/ሀ/g, 'ሃ').replace(/ኣ/g, 'አ');
-  /* Titles in front of a singer's name (ሊቀ መዘምራን, ዘማሪት, ዲ/ን ...). They are not part of the name: "ዘማሪ ዲ/ን አቤል መክብብ" and "ዲያቆን አቤል መክብብ" are one singer.
-     The same list is in worker.js. */
-  const TITLES = /^(?:[^\p{L}]*በ?(?:ዘማሪት|ዘማሪያን|ዘማርያን|ዘማሪ|ዘ\/ት|ዘ\/ዲ\/ን|ዘ\/ዲ|(?:ሊቀ|በኩረ)[\s_\-]*መዘም?ራን|ል\/መ|ሊቀ[\s_\-]*(?:መዘምር|ዲያቆናት|ጉባኤ|ብርሃናት|ካህናት|ልሳናት|ጠበብት)|ጸ[ሐሀ]ፌ[\s_\-]*ት[ዕእ]ዛዝ|መጋቤ[\s_\-]*(?:ምሥጢር|ምስጢር|ሐዲስ|ሃዲስ|ስብሐት|ብሉይ)|መምህርት|መምህር|መሪጌታ|መ[\/.]ር|ዲያቆን|ዲያቆናት|ዲ[\/.]\s*ን|ዲን|ቀሲስ|ቄስ|ቀ\/ስ|ሲስተር|ሲ\/ር|ዶ\/ር|አርቲስት|ወ\/ሮ)(?=[^\p{L}]|$)|[^\p{L}]*በ?ዲ\/(?!ን))+[^\p{L}]*/u;
-  const singerKey = (a) => norm(String(a || "").replace(TITLES, "").replace(/\(.*?\)/g, "").replace(/ገ\s*\/\s*/g, "ገብረ").replace(/ወ\s*\/\s*/g, "ወልደ").replace(/ኃ\s*\/\s*/g, "ኃይለ").replace(/ተ\s*\/\s*/g, "ተክለ")).replace(/[\u1200-\u135a]/g, (c) => String.fromCharCode(c.charCodeAt(0) & ~7)).replace(/ተደረሰ/g, "ተወደረሰ");
   let FILES = null;   // file sizes of the songs in songs.json
   const sizes = async () => { if (!FILES) FILES = await fetch('files.json').then(r => r.json()).catch(() => null); };
   const fileKey = s => { const z = s.size || ((FILES && FILES[s.id]) || [])[1]; return z && s.dur ? z + ':' + s.dur : ''; };
@@ -133,7 +126,7 @@ html[data-theme="night"] #adminX{--bar:#7F90F0}
     if (!(stats.version >= 4)) top.append(h('div', 'a-card a-warn', h('b', '', 'Update your Cloudflare worker'), h('p', 'a-note', 'Import, delete, bulk changes and the daily chart need the new worker.js. Copy it from GitHub, paste it into Cloudflare (Workers › mezmur-stream › Edit code) and press Deploy.')));
     const day = n => { const d = new Date(Date.parse(stats.today || new Date().toISOString().slice(0, 10)) - n * 864e5); return d.toISOString().slice(0, 10); };
     const plays = Object.values(stats.plays || {}), daily = stats.daily || {}, tile = (t, n) => h('div', 'a-card', h('span', '', t), h('b', '', nf(n)));
-    top.append(h('div', 'a-tiles', tile('Online now', stats.online && stats.online.active3m), tile('Plays today', daily[day(0)]), tile('Plays, last 7 days', plays.reduce((n, p) => n + p.plays7d, 0)), tile('Mezmurs', vis.length)));
+    top.append(h('div', 'a-tiles', tile('Online now', stats.online && stats.online.now), tile('Plays today', daily[day(0)]), tile('Plays, last 7 days', plays.reduce((n, p) => n + p.plays7d, 0)), tile('Mezmurs', vis.length)));
     if (stats.daily) top.append(chart(Array.from({ length: 30 }, (_, i) => day(29 - i)).map(d => [d, daily[d] || 0])));
     popular(topBox, 'plays7d');
   }
@@ -199,7 +192,7 @@ html[data-theme="night"] #adminX{--bar:#7F90F0}
       bulk.append(m);
     }
     function draw(){
-      const k = query.trim().toLowerCase(); found = SONGS.filter(s => FILTERS[filter][1](s) && (!k || s._h.includes(k)));
+      const k = query.trim().toLowerCase(); found = SONGS.filter(s => FILTERS[filter][1](s) && (!k || (s._t + s._a + s._c).includes(norm(k)) || (s.lyrics || '').includes(k)));
       drawBulk(); list.innerHTML = '';
       if (!found.length) list.append(h('p', 'empty', 'Nothing here.'));
       found.slice(0, limit).forEach(s => {
