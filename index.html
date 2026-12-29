@@ -6,7 +6,7 @@
 <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('theme2')||'day')}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400;500;600;700&family=Noto+Serif+Ethiopic:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root,[data-theme="night"]{--bg:#0B0809;--s1:#161113;--s2:#221B1E;--glass:rgba(28,18,21,.84);--gold:#E6B84C;--gold2:#F5D06B;--cr:#7A1826;--cr2:#3a0c13;--tx:#F7F2E9;--mu:#A69B95;--ink:#17120a;--line:#ffffff14;--track:#ffffff26;color-scheme:dark}
 [data-theme="day"]{--bg:#FFFFFF;--s1:#FFFFFF;--s2:#F7F0EB;--glass:rgba(255,255,255,.9);--gold:#9B1B2F;--gold2:#7B1426;--cr:#8E1B2B;--cr2:#F6E3DE;--tx:#1F1416;--mu:#7A6B6B;--ink:#FFFFFF;--line:#0000001a;--track:#00000022;color-scheme:light}
@@ -416,7 +416,7 @@ h1{line-height:1.55}
     <div class="stats"><span id="stT"></span><span id="stA"></span></div>
     <div class="search">
       <svg class="st" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
-      <input id="q" type="text" placeholder="Search mezmurs or singers..." enterkeyhint="search" autocomplete="off">
+      <input id="q" type="text" placeholder="መዝሙር ወይም ዘማሪ ይፈልጉ" aria-label="Search mezmurs or singers" enterkeyhint="search" autocomplete="off">
       <button id="clr" aria-label="Clear search"><svg class="st" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
     <div class="tilet"></div>
@@ -528,20 +528,18 @@ function applyTheme(t){
 $('themeBtn').onclick = () => applyTheme(document.documentElement.getAttribute('data-theme') === 'day' ? 'night' : 'day');
 applyTheme(document.documentElement.getAttribute('data-theme') || 'day');
 
-const pal = [['#6B1622','#240810'],['#7a5a12','#241a05'],['#1f4e5f','#0a1d24'],['#3d2a5c','#150e22'],['#1e4d3a','#0a1d15']];
 const HOLD = '<svg viewBox="0 0 24 24" fill="none" stroke="#F3CE6B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
-const TH = [
-  ['#7A1826','#2a0a10',EMB],
-  ['#8a1f2e','#2a0910',HOLD+'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>'],
-  ['#8a6a14','#2b1a0a',HOLD+'<path d="M6.5 21L9 4.5h6L17.5 21z"/><path d="M8.2 21L10.4 5M12 21V4.5M15.8 21L13.6 5"/></svg>'],
-  ['#2f2a6b','#120f2a',HOLD+'<circle cx="12" cy="11" r="8.5"/><path d="M12 5.5v11M7.5 9.5h9"/></svg>'],
-  ['#6b2a1c','#220f0a',EMB],
-  ['#7A1826','#240810',HOLD+'<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg>'],
-  ['#1f4a5c','#0a1b24',HOLD+'<path d="M12 3l2.3 6.2 6.7.4-5.2 4.2 1.8 6.4-5.6-3.9-5.6 3.9 1.8-6.4L3 9.6l6.7-.4z"/></svg>'],
-  ['#7A1826','#2a0a10','<svg viewBox="0 0 24 24" fill="#F3CE6B"><path d="M12 20.5s-8-4.9-8-10.6C4 6.9 6 5 8.3 5c1.5 0 2.9.8 3.7 2 .8-1.2 2.2-2 3.7-2C18 5 20 6.9 20 9.9c0 5.7-8 10.6-8 10.6z"/></svg>']
+const DEF_LOOK = ['#4E1327', EMB];
+const LOOKS = [   // word in the category name, colour, icon
+  [/ቸብቸቦ/, '#9A3B22', HOLD+'<ellipse cx="12" cy="6" rx="6.5" ry="2.5"/><path d="M5.5 6L8 19c.4 1.4 7.6 1.4 8 0l2.5-13M6.6 11.5L12 19.5l5.4-8"/></svg>'],
+  [/በገና/, '#85550F', HOLD+'<path d="M6 3l1.6 14M18 3l-1.6 14M4.5 5.5h15M7 17h10v4H7zM10 5.5V17M12 5.5V17M14 5.5V17"/></svg>'],
+  [/ቅዱሳን/, '#6D1A36', HOLD+'<circle cx="12" cy="9" r="3"/><circle cx="12" cy="9" r="6.5"/><path d="M4.5 21c.8-3.4 3.6-4.5 7.5-4.5s6.7 1.1 7.5 4.5"/></svg>'],
+  [/ንግስ|ንግሥ/, '#2C3A7A', HOLD+'<path d="M12 2v5M10.2 3.8h3.6M3.5 13L12 7l8.5 6M6 11.5V21h12v-9.5M10 21v-4a2 2 0 014 0v4"/></svg>'],
+  [/ሠርግ|ሰርግ/, '#5A2B66', HOLD+'<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg>'],
+  [/ወቅታዊ/, '#1F5A45', HOLD+'<rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.5v5M9.8 14.5h4.4"/></svg>']
 ];
-function theme(cat, i){ const k = CATS.indexOf(cat); return k >= 0 && k < 7 ? TH[k] : [pal[i % pal.length][0], pal[i % pal.length][1], EMB]; }
-function paint(el, i, cat){ const t = theme(cat, i); el.style.background = 'linear-gradient(145deg,'+t[0]+','+t[1]+')'; el.innerHTML = t[2]; }
+function theme(cat){ const l = LOOKS.find(x => x[0].test(cat || '')); return l ? [l[1], l[2]] : DEF_LOOK; }
+function paint(el, i, cat){ const t = theme(cat); el.style.background = t[0]; el.innerHTML = t[1]; }
 function photoOf(i){ const x = SONGS[i]; return x.singerPhoto || SINGER_PHOTOS[x.artist] || ''; }
 function artistPhoto(a){ const x = SONGS.find(z => z.artist === a && z.singerPhoto); return SINGER_PHOTOS[a] || (x ? x.singerPhoto : ''); }
 function avatar(el, url, fallback){
@@ -660,7 +658,7 @@ function renderList(){
   }
   renderQuick(tab === 'songs' && !artist && !q);
   $('actions').style.display = tab === 'songs' ? 'flex' : 'none';
-  $('count').textContent = view.length + (view.length === 1 ? ' mezmur' : ' mezmur');
+  $('count').textContent = view.length.toLocaleString('en') + ' መዝሙራት';
   const box = $('list'); box.innerHTML = '';
   if (tab === 'artists') {
     const all = ARTISTS.filter(a => !q || a.toLowerCase().includes(q)); const names = all.slice(0, shown);
@@ -686,7 +684,7 @@ function renderList(){
     r.querySelector('.add').onclick = () => openSheet(String(SONGS[i].id));
     const av = r.querySelector('.art'); avatar(av, photoOf(i), () => paint(av, i, SONGS[i].category));
     r.querySelector('b').textContent = SONGS[i].title;
-    r.querySelector('small').textContent = SONGS[i].artist + (SONGS[i].category ? '  ' + SONGS[i].category.split(' ')[0] : '') + (SONGS[i].dur ? '  ' + fmt(SONGS[i].dur) : '') + (SONGS[i].hidden ? '  🚫' : '');
+    r.querySelector('small').textContent = SONGS[i].artist + (SONGS[i].dur ? ' · ' + fmt(SONGS[i].dur) : '') + (SONGS[i].hidden ? '  🚫' : '');
     const f = r.querySelector('.fav'); f.innerHTML = I.heart; f.classList.toggle('on', favs.has(String(SONGS[i].id)));
     f.onclick = () => toggleFav(i);
     r.querySelector('.main').onclick = () => load(i, true);
@@ -724,7 +722,7 @@ function load(i, play){
   renderLyrics(s.lyrics); renderLyrics(s.lyrics, $('sideLyr')); $('sTitle').textContent = s.title; $('sArt').textContent = s.artist; renderInfo(s);
   au.defaultPlaybackRate = SPEEDS[spIdx]; au.playbackRate = SPEEDS[spIdx];
   avatar($('mArt'), photoOf(i), () => paint($('mArt'), i, s.category)); avatar($('cover'), photoOf(i), () => paint($('cover'), i, s.category));
-  $('full').style.setProperty('--c1', theme(s.category, i)[0]);
+  $('full').style.setProperty('--c1', theme(s.category)[0]);
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: s.artist });
   renderList(); syncFav();
   if (play) { if (src) au.play().catch(() => {}); else { $('full').classList.add('open'); setLy(!!s.lyrics); } }
@@ -914,33 +912,50 @@ html[data-theme="night"]{--bg:#121011;--s1:#1A1718;--s2:#1E1A1C;--gold:#E8A0B2;-
 html[data-theme="day"]{--gold:#7A1F38;--gold2:#7A1F38;--s2:#F4F1F2;--cr:#6D1A36}
 html[data-theme] #home{background:var(--bg)}
 .tilet,.quick,.seg,.side::before,.lyrside::before,#full::after,.hero::after,.hero::before,.logo,.glow{display:none!important}
-html[data-theme] .hero{margin:calc(-14px - env(safe-area-inset-top,0px)) -16px 14px;padding:calc(16px + var(--tg-top,env(safe-area-inset-top,0px))) 16px 18px;border:0;border-radius:0 0 26px 26px;box-shadow:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none' stroke='%23fff' stroke-opacity='.13' stroke-width='1.2'%3E%3Cpath d='M18 4h8v14h14v8H26v14h-8V26H4v-8h14zM22 17l5 5-5 5-5-5z'/%3E%3C/svg%3E"),linear-gradient(#5E142D,#6D1A36)}
-html[data-theme] .hero>.tbtn{top:calc(12px + var(--tg-top,env(safe-area-inset-top,0px)))}
-html[data-theme] body.home .hero{padding-bottom:58px}
+html[data-theme] .hero{--pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' fill='none' stroke='%23fff' stroke-opacity='.07' stroke-width='1.2'%3E%3Cpath d='M18 4h8v14h14v8H26v14h-8V26H4v-8h14zM22 17l5 5-5 5-5-5z'/%3E%3C/svg%3E");margin:calc(-14px - env(safe-area-inset-top,0px)) -16px 16px;padding:calc(14px + var(--tg-top,env(safe-area-inset-top,0px))) 16px 20px;border:0;border-radius:0 0 24px 24px;box-shadow:none;background:var(--pat),#6D1A36}
+html[data-theme] .hero>.tbtn{top:calc(14px + var(--tg-top,env(safe-area-inset-top,0px)));right:16px;width:44px;height:44px}
+.hero .stats{display:none}
+.hero h1,#homeX h2,#recent,#cont b{font-family:"Noto Serif Ethiopic","Noto Sans Ethiopic",serif;font-weight:700}
 html[data-theme] .hero .search{background:#fff;border:0;border-radius:12px}
 html[data-theme] .hero #q,html[data-theme] .hero .search svg,html[data-theme] .hero #clr{color:#4a3d41}
 html[data-theme] .hero #q::placeholder{color:#75696C}
 html[data-theme] .playbtn,html[data-theme] .ctl .big,html[data-theme] .tgbtn,html[data-theme] .chip.on{background:#6D1A36;color:#fff;border-color:#6D1A36;box-shadow:none}
-.art:not(.photo){background:var(--s2)!important}.art svg{fill:var(--mu);color:var(--mu)}
-#homeX,#recent{display:none}body.home #homeX,body.home #recent{display:block}
+.art::before{display:none}#cover::before{display:block}
+#homeX,#feat,#recent{display:none}body.home #homeX,body.home #feat,body.home #recent{display:block}
 body.home .sticky{display:none}
-#cont{display:flex;width:100%;align-items:center;gap:12px;text-align:left;padding:12px;margin-top:-54px;position:relative;z-index:2;border-radius:16px;background:var(--s1);border:1px solid var(--line);box-shadow:0 10px 24px #0003}
-#cont .art{width:58px;height:58px}#cont small{color:var(--gold2)}
-#cBar{display:block;height:3px;margin-top:6px;background:var(--track,#8884)}#cBar i{display:block;height:3px;background:var(--gold);width:0}
-#homeX h2,#recent{font-size:17px;margin:20px 0 10px;font-weight:700}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{position:relative;overflow:hidden;height:78px;border-radius:12px;padding:12px;text-align:left;color:#fff;display:flex;flex-direction:column}
-.tile span{position:absolute;right:-4px;bottom:-24px;font-size:76px;font-weight:700;opacity:.2}.tile small{opacity:.75}
-.singers{display:flex;gap:12px;overflow-x:auto;margin-bottom:16px;scrollbar-width:none}
-.singers button{flex:none;width:76px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.singers .art{width:64px;height:64px;margin:0 auto 6px;font-size:20px}
+#homeX button:active,#cont:active,.row .main:active{transform:scale(.98)}
+#cont{display:flex;width:100%;align-items:center;gap:14px;text-align:left;margin-top:18px;padding:0;color:#fff}
+#cont .art{width:96px;height:96px;border-radius:14px;border:0}#cont .art:not(.photo){background:#430E20!important}
+#cont .t{display:flex;flex-direction:column}
+#cont b{font-size:19px;line-height:1.45;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#cont small{color:#F7E3E8;font-size:13px}#cont .kick{color:#F3CE6B;font-weight:600}
+#cont .go{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#F3CE6B;color:#2A0713}#cont .go svg{width:26px;height:26px}
+#cBar{display:block;height:4px;border-radius:2px;margin-top:8px;background:#ffffff38;overflow:hidden}#cBar i{display:block;height:100%;width:100%;background:#F3CE6B;transform:scaleX(var(--p,0));transform-origin:left}
+.hd{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-top:14px}
+#homeX h2,#recent{font-size:19px;line-height:1.5}#recent{margin-top:20px}
+.all{height:44px;padding:0 0 0 16px;color:var(--gold2);font-weight:600;font-size:14px}
+.tiles{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.tile{flex:1 1 calc(50% - 5px);display:flex;align-items:center;gap:10px;min-height:76px;border-radius:14px;padding:12px;text-align:left;color:#fff}
+.tile svg{width:34px;height:34px}.tile svg[stroke]{fill:none}.tile span{min-width:0}
+.tile b,.tile small{display:block;line-height:1.5}.tile b{font-size:16px}.tile small{font-size:13px;color:#ffffffd9}
+.singers{display:flex;gap:14px;overflow-x:auto;margin:4px -16px 0;padding:4px 16px;scroll-padding:16px;scrollbar-width:none}
+.singers::-webkit-scrollbar{display:none}
+.singers button{flex:none;width:84px;padding:0;font-size:13px;line-height:1.45;display:flex;flex-direction:column;align-items:center}
+.singers button span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.singers .art{width:80px;height:80px;margin-bottom:8px;font-size:26px;color:#F3CE6B;background:#4E1327;border:0;box-shadow:none}
+body.home .actions{margin:4px 0 6px}
+.actions .playbtn{order:-2;width:48px;height:48px}.actions #shuf{order:-1}.actions #count{margin:0 auto 0 0}.actions .pill2{height:44px}
+html[data-theme] .row .main{padding:8px 0}.row .art{border:0}.t b{font-weight:600}
 #tabs{position:fixed;left:0;right:0;bottom:0;z-index:4;display:flex;background:var(--bg);border-top:1px solid var(--line);padding:6px 0 calc(8px + env(safe-area-inset-bottom,0px))}
-#tabs button{flex:1;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.3;color:var(--mu);font-size:11px}#tabs button.on{color:var(--gold2);font-weight:700}
+#tabs button{flex:1;height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.3;color:var(--mu);font-size:12px}#tabs button.on{color:var(--gold2);font-weight:700}
 html[data-theme] #mini{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
 html[data-theme] #home{padding-bottom:calc(154px + env(safe-area-inset-bottom,0px))}
 @media(min-width:1000px){#tabs{display:none}html[data-theme] #mini{bottom:10px}
- html[data-theme] .hero,html[data-theme] body.home .hero{margin:0 0 14px;padding:0;background:none}.hero .brand,.hero .stats{display:none}.hero>.tbtn{position:static;margin-left:auto}
- .hero .search{border:1px solid var(--line)!important}#cont{margin-top:0}.tiles{grid-template-columns:repeat(3,1fr)}}
+ html[data-theme] .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;margin:0 0 8px;padding:0;border-radius:0;background:none;overflow:visible}.hero .brand{display:none}
+ html[data-theme] .hero .search{grid-area:1/1;height:48px;background:var(--s2);border:1px solid var(--line)}html[data-theme] .hero #q,html[data-theme] .hero .search svg,html[data-theme] .hero #clr{color:var(--tx)}html[data-theme] .hero #q::placeholder{color:var(--mu)}
+ html[data-theme] .hero>.tbtn{grid-area:1/2;position:static;width:48px;height:48px;color:var(--tx);background:var(--s2);border:1px solid var(--line)}
+ #feat{grid-column:1/-1}#cont{margin-top:14px;padding:20px;border-radius:20px;background:var(--pat),#6D1A36}#cont .art{width:120px;height:120px}#cont b{font-size:24px}
+ .tile{flex-basis:30%}.row:hover{background:var(--s2)}html[data-theme] .row .main{padding:8px}.tile:hover,.sug-card:hover .art{filter:brightness(1.12)}}
 /* Creative player cover: full artist photo + ambient backdrop + gold frame + playing pulse */
 #cover{position:relative;overflow:hidden;border-radius:26px;background:radial-gradient(circle at 30% 20%,#8E213B,#4D1125 65%,#240710)!important;box-shadow:0 20px 50px rgba(109,26,54,.28),0 0 0 1px rgba(201,150,43,.38);transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .45s ease}
 #cover::after{content:"";position:absolute;inset:8px;z-index:2;border-radius:19px;border:1px solid rgba(230,184,76,.32);pointer-events:none}
@@ -953,13 +968,14 @@ body.playing #cover{transform:scale(1.015);box-shadow:0 24px 60px rgba(109,26,54
 [data-theme="day"] #cover{box-shadow:0 18px 44px rgba(74,20,30,.24),0 0 0 1px rgba(201,150,43,.55)}
 [data-theme="day"] body.playing #cover{box-shadow:0 24px 54px rgba(109,26,54,.34),0 0 0 2px #C9962B,0 0 32px rgba(201,150,43,.28)}
 /* Suggested for You, Favorite Artists, Admin Analytics */
-.sug-list{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;scrollbar-width:none}
+/* Suggestions */
+.sug-list{display:flex;gap:12px;overflow-x:auto;min-height:206px;margin:4px -16px 0;padding:0 16px;scroll-snap-type:x proximity;scroll-padding:16px;scrollbar-width:none}
 .sug-list::-webkit-scrollbar{display:none}
-.sug-card{flex:none;width:154px;padding:10px;border-radius:14px;background:var(--s1);border:1px solid var(--line);text-align:left;display:flex;flex-direction:column;gap:6px}
-.sug-card .art{width:100%;height:92px;border-radius:10px}
-.sug-card b{font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.sug-card small{color:var(--mu);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sug-tag{display:inline-block;align-self:flex-start;font-size:10.5px;padding:2px 7px;border-radius:999px;background:var(--s2);color:var(--gold2);border:1px solid var(--line)}
+.sug-card{flex:none;width:136px;padding:0;text-align:left;display:flex;flex-direction:column;scroll-snap-align:start}
+.sug-card .art{width:136px;height:136px;border-radius:14px;border:0;margin-bottom:8px}
+.sug-card b{font-size:15px;font-weight:600;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sug-card small{width:100%;color:var(--mu);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sug-card .why{color:var(--gold2)}
 .afav{color:var(--mu);font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--s2)}
 .afav.on{color:var(--gold2);border-color:var(--gold)}
 .online-pill{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--s2);border:1px solid var(--line);margin:10px 0;font-size:13px;font-weight:600}
@@ -977,6 +993,7 @@ body.playing #cover{transform:scale(1.015);box-shadow:0 24px 60px rgba(109,26,54
   const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls || ''; e.innerHTML = html || ''; return e; };
   const clean = t => t.replace(/(👏|🎻|👑|⛪️|⛪|💍|🌦)\s*/g, '');
   const box = el('div'); box.id = 'homeX'; document.querySelector('.hero').after(box);
+  const feat = el('div'); feat.id = 'feat'; document.querySelector('.hero').appendChild(feat);
   const recent = el('div', '', 'አዳዲስ መዝሙራት'); recent.id = 'recent'; $('actions').before(recent);
   const tabs = el('nav'); tabs.id = 'tabs'; document.body.appendChild(tabs);
   document.querySelector('.hero .brand p').textContent = 'እንኳን ደህና መጡ';
@@ -1004,9 +1021,9 @@ body.playing #cover{transform:scale(1.015);box-shadow:0 24px 60px rgba(109,26,54
     list.forEach(item => {
       const i = SONGS.findIndex(x => String(x.id) === String(item.id));
       if (i < 0) return;
-      const c = el('button', 'sug-card', '<div class="art"></div><span class="sug-tag"></span><b></b><small></small>');
+      const c = el('button', 'sug-card', '<div class="art"></div><b></b><small></small>');
       const av = c.querySelector('.art'); avatar(av, photoOf(i), () => paint(av, i, SONGS[i].category));
-      c.querySelector('.sug-tag').textContent = item.reason || 'Suggested';
+      if (item.reason && !/^(Recently added|Popular)$/.test(item.reason)) { const w = el('small', 'why'); w.textContent = item.reason; c.appendChild(w); }
       c.querySelector('b').textContent = SONGS[i].title;
       c.querySelector('small').textContent = SONGS[i].artist;
       c.onclick = () => load(i, true);
@@ -1014,53 +1031,66 @@ body.playing #cover{transform:scale(1.015);box-shadow:0 24px 60px rgba(109,26,54
     });
   }
 
-  function drawHome(){
-    box.innerHTML = '';
-    const i = SONGS.findIndex(s => s.id === last.id);
-    if (i >= 0) {
-      const c = el('button', '', '<div class="art"></div><div class="t"><small>ማዳመጥ ይቀጥሉ</small><b></b><span id="cBar"><i></i></span></div>' + I.play); c.id = 'cont';
-      const a = c.querySelector('.art'); avatar(a, photoOf(i), () => paint(a, i, SONGS[i].category));
-      c.querySelector('b').textContent = SONGS[i].title;
-      c.querySelector('i').style.width = (last.p || 0) * 100 + '%';
-      c.onclick = () => {
-        if (cur === i) return toggle();
-        const p = last.p || 0;
-        if (srcOf(SONGS[i])) au.addEventListener('loadedmetadata', () => { if (cur === i) au.currentTime = p * au.duration; }, { once: true });
-        load(i, true);
-      };
-      box.appendChild(c);
-    }
+  const head = (text, more) => {
+    const h = el('div', 'hd', '<h2></h2>'); h.firstChild.textContent = text;
+    if (more) { const b = el('button', 'all', 'ሁሉም'); b.setAttribute('aria-label', 'ሁሉም ' + text); b.onclick = more; h.appendChild(b); }
+    return h;
+  };
+  /* Top of the page: the mezmur to resume, or the newest one on a first visit */
+  function drawFeatured(){
+    feat.innerHTML = '';
+    const r = SONGS.findIndex(s => s.id === last.id), i = r < 0 ? 0 : r;
+    const c = el('button', '', '<div class="art"></div><div class="t"><small class="kick"></small><b></b><small></small>' + (r < 0 ? '' : '<span id="cBar"><i></i></span>') + '</div><span class="go"></span>'); c.id = 'cont';
+    const a = c.querySelector('.art'); avatar(a, photoOf(i), () => paint(a, i, SONGS[i].category));
+    c.querySelector('.kick').textContent = r < 0 ? 'አዲስ መዝሙር' : 'ማዳመጥ ይቀጥሉ';
+    c.querySelector('b').textContent = SONGS[i].title;
+    c.querySelector('b + small').textContent = SONGS[i].artist;
+    if (r >= 0) c.querySelector('i').style.setProperty('--p', last.p || 0);
+    c.onclick = () => {
+      if (cur === i) return toggle();
+      const p = r < 0 ? 0 : last.p || 0;
+      if (srcOf(SONGS[i])) au.addEventListener('loadedmetadata', () => { if (cur === i) au.currentTime = p * au.duration; }, { once: true });
+      load(i, true);
+    };
+    feat.appendChild(c); syncFeatured();
+  }
+  function syncFeatured(){
+    const g = feat.querySelector('.go'); if (!g) return;
+    g.innerHTML = cur >= 0 && SONGS[cur] && SONGS[cur].id === last.id && !au.paused ? I.pause : I.play;
+  }
+  au.addEventListener('play', syncFeatured); au.addEventListener('pause', syncFeatured);
 
-    box.appendChild(el('h2', '', 'Suggested for You · ለእርስዎ የተመረጡ'));
+  function drawHome(){
+    // The home page is redrawn on every play or favorite, so keep the rows where the listener left them.
+    const at = ['.sug-list', '.singers'].map(k => { const e = box.querySelector(k); return e ? e.scrollLeft : 0; });
+    drawFeatured();
+    box.innerHTML = '';
+
+    box.appendChild(head('ለእርስዎ የተመረጡ'));
     const sugRow = el('div', 'sug-list');
     box.appendChild(sugRow);
-    if (sugCache && Date.now() - sugAt < 60000) {
-      renderSugCards(sugRow, sugCache);
-    } else if (STREAM && !sugLoading) {
-      sugRow.innerHTML = '<span class="mu">Loading suggestions…</span>';
-      sugLoading = true;
-      api('GET', '/api/mezmurs/suggested?limit=8').then(d => {
-        sugLoading = false; sugCache = d.suggestions || []; sugAt = Date.now();
-        renderSugCards(sugRow, sugCache);
-      }).catch(() => {
-        sugLoading = false; sugCache = localFallbackSuggestions(); sugAt = Date.now();
-        renderSugCards(sugRow, sugCache);
-      });
-    } else {
-      renderSugCards(sugRow, sugCache || localFallbackSuggestions());
-    }
+    const showSug = list => { sugLoading = false; sugCache = list; sugAt = Date.now(); renderSugCards(box.querySelector('.sug-list'), list); };
+    if (sugCache && (sugLoading || Date.now() - sugAt < 60000)) renderSugCards(sugRow, sugCache);
+    else if (STREAM) {
+      sugRow.innerHTML = '<span class="mu">በመጫን ላይ…</span>';
+      if (!sugLoading) {
+        sugLoading = true;
+        api('GET', '/api/mezmurs/suggested?limit=8').then(d => showSug(d.suggestions || [])).catch(() => showSug(localFallbackSuggestions()));
+      }
+    } else renderSugCards(sugRow, localFallbackSuggestions());
 
-    box.appendChild(el('h2', '', 'ምድቦች'));
-    const g = el('div', 'tiles'), shades = ['#6D1A36','#4E1327','#85293F','#5B1A40','#7C2A2E','#3F1022'];
-    CATS.slice(1, -1).forEach((k, n) => {
-      const name = clean(k).replace(' መዝሙራት', '').replace(/^የ/, '');
-      const b = el('button', 'tile', '<span></span><b></b><small></small>'); b.style.background = shades[n % shades.length];
-      b.querySelector('span').textContent = name[0]; b.querySelector('b').textContent = name;
-      b.querySelector('small').textContent = SONGS.filter(s => s.category === k).length + ' መዝሙራት';
+    box.appendChild(head('ምድቦች'));
+    const g = el('div', 'tiles');
+    CATS.slice(1, -1).forEach(k => {
+      const n = SONGS.filter(s => s.category === k).length; if (!n) return;
+      const t = theme(k), b = el('button', 'tile', t[1] + '<span><b></b><small></small></span>'); b.style.background = t[0];
+      b.querySelector('b').textContent = clean(k).replace(' መዝሙራት', '').replace(/^የ/, '');
+      b.querySelector('small').textContent = n + ' መዝሙራት';
       b.onclick = () => go('songs', k); g.appendChild(b);
     });
     box.appendChild(g);
-    box.appendChild(el('h2', '', 'ዘማሪያን'));
+
+    box.appendChild(head('ዘማሪያን', () => go('artists', 'All')));
     const row = el('div', 'singers');
     ARTISTS.filter(a => a !== UNK).slice(0, 10).forEach(name => {
       const b = el('button', '', '<div class="art round"></div><span></span>'), a = b.querySelector('.art');
@@ -1068,6 +1098,7 @@ body.playing #cover{transform:scale(1.015);box-shadow:0 24px 60px rgba(109,26,54
       b.querySelector('span').textContent = name; b.onclick = () => go('songs', 'All', name); row.appendChild(b);
     });
     box.appendChild(row);
+    sugRow.scrollLeft = at[0]; row.scrollLeft = at[1];
   }
 
   const oldRender = renderList;
@@ -1093,7 +1124,7 @@ body.playing #cover{transform:scale(1.015);box-shadow:0 24px 60px rgba(109,26,54
     document.querySelectorAll('#cats button, #sideCats button, #list small').forEach(e => e.textContent = clean(e.textContent));
     tabs.innerHTML = '';
     [['ዋና', 'M4 11l8-7 8 7v9h-5v-6h-6v6H4z', tab === 'songs' && cat !== FAV, () => go('songs', 'All')], ['ዘማሪያን', 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 20c1-7 15-7 16 0', tab === 'artists', () => go('artists', 'All')], ['ተወዳጅ', 'M12 20s-8-5-8-11a4 4 0 018-1 4 4 0 018 1c0 6-8 11-8 11z', tab === 'songs' && cat === FAV, () => go('songs', FAV)]]
-      .forEach(([t, d, on, fn]) => { const b = el('button', on ? 'on' : '', '<svg class="st" viewBox="0 0 24 24"><path d="' + d + '"/></svg><span>' + t + '</span>'); b.onclick = fn; tabs.appendChild(b); });
+      .forEach(([t, d, on, fn]) => { const b = el('button', on ? 'on' : '', '<svg class="st" viewBox="0 0 24 24"><path d="' + d + '"/></svg><span>' + t + '</span>'); if (on) b.setAttribute('aria-current', 'page'); b.onclick = fn; tabs.appendChild(b); });
   };
   $('q').oninput = renderList;
 
@@ -1104,8 +1135,8 @@ body.playing #cover{transform:scale(1.015);box-shadow:0 24px 60px rgba(109,26,54
     if (cur < 0 || !au.duration) return;
     last = { id: SONGS[cur].id, p: au.currentTime / au.duration };
     const bar = document.querySelector('#cBar i');
-    const titleEl = box.querySelector('#cont b');
-    if (bar && titleEl && titleEl.textContent === SONGS[cur].title) bar.style.width = last.p * 100 + '%';
+    const titleEl = document.querySelector('#cont b');
+    if (bar && titleEl && titleEl.textContent === SONGS[cur].title) bar.style.setProperty('--p', last.p);
     if (Date.now() - saved > 3000) { saved = Date.now(); save(); }
   });
 })();
@@ -1418,4 +1449,4 @@ $('plAdd').onclick = () => { if (cur >= 0) openSheet(String(SONGS[cur].id)); };
 $('shX').onclick = () => { $('sheet').hidden = true; };
 </script>
 </body>
-</html>
+</html>
