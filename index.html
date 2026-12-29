@@ -446,22 +446,26 @@ async function uploadSinger(artist, file){
 function adminForm(s, after){
   const f = document.createElement('div'); f.className = 'adm';
   f.innerHTML = '<div class="lbl">ADMIN · አስተዳዳሪ</div><label>Title<input type="text" id="aT"></label><label>Singer<input type="text" id="aA"></label><label>Category<select id="aC"></select></label><label>Lyrics · ግጥም<textarea id="aL" rows="6"></textarea></label>'
-    + '<label class="chk"><input type="checkbox" id="aAll"> Use the new singer name for all songs with the old name</label><label class="chk"><input type="checkbox" id="aH"> Hide this song from listeners</label>'
+    + '<label class="chk"><input type="checkbox" id="aAll"> <span id="aAllT"></span></label><label class="chk"><input type="checkbox" id="aH"> Hide this song from listeners</label>'
     + '<div class="admrow"><button class="tgbtn" id="aSave">Save changes</button><label class="pill2 filebtn">📷 Singer photo<input type="file" id="aP" accept="image/*" hidden></label></div><div class="mu" id="aMsg"></div>';
   const q = id => f.querySelector('#' + id), sel = q('aC');
   q('aT').value = s.title; q('aA').value = s.artist; q('aL').value = s.lyrics || ''; q('aH').checked = !!s.hidden;
   ['', ...CATS.slice(1, -1)].forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k || '— none —'; sel.appendChild(o); });
   sel.value = s.category || '';
+  q('aAllT').textContent = 'Change the singer on all ' + (ACOUNT[s.artist] || 1) + ' songs by ' + s.artist;
+  if (s.artist === UNK) q('aAll').parentNode.style.display = 'none';
+  let joined = '';
   q('aSave').onclick = async () => {
     const old = s.artist, fields = { title: q('aT').value.trim(), artist: q('aA').value.trim(), category: sel.value, hidden: q('aH').checked }, body = { id: s.id, fields };
     if (q('aL').value.trim() !== (s.lyrics || '').trim()) fields.lyrics = q('aL').value.trim();
     if (q('aAll').checked && fields.artist && fields.artist !== old && old !== UNK) body.renameArtist = { from: old, to: fields.artist };
+    if (body.renameArtist && ACOUNT[fields.artist] && joined !== fields.artist) { joined = fields.artist; q('aMsg').textContent = 'This moves ALL ' + ACOUNT[old] + ' songs by ' + old + ' to ' + fields.artist + '. If they are two different singers, untick the box. Tap Save again to continue.'; return; }
     q('aMsg').textContent = 'Saving…';
     try {
       const r = await adminFetch('/admin/edit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (!r.ok) throw new Error('save');
       if (fields.title) s.title = fields.title; if (fields.artist) s.artist = fields.artist; s.category = fields.category; s.hidden = fields.hidden;
-      if (body.renameArtist) SONGS.forEach(x => { if (x.artist === old) x.artist = fields.artist; });
+      if (body.renameArtist) SONGS.forEach(x => { if (x.artist === old) { x._from = x._from || old; x.artist = fields.artist; } });
       if ('lyrics' in fields) s.lyrics = fields.lyrics;
       rebuildIndex(); renderList();
       if (SONGS[cur] === s) {
@@ -676,7 +680,7 @@ function mergeData(){
     ['title', 'category', 'lyrics', 'dur'].forEach(k => { if (n[k]) ex[k] = n[k]; });
     if (n.artist && n.artist !== UNK) ex.artist = n.artist;
   });
-  SONGS.forEach(x => { if (amap[x.artist]) x.artist = amap[x.artist]; const e = songsEd[x.id]; if (e) Object.assign(x, e); });
+  SONGS.forEach(x => { if (amap[x.artist]) { x._from = x.artist; x.artist = amap[x.artist]; } const e = songsEd[x.id]; if (e) Object.assign(x, e); });
   SONGS = SONGS.filter(x => !x.deleted && (ADMIN || !x.hidden));
   SONGS.sort(byDate);
   if (known) SONGS.forEach(x => { if (x.category && !known.includes(x.category)) x.category = ''; });
@@ -879,7 +883,7 @@ document.addEventListener('DOMContentLoaded', init);
     if (window._admin) return _admin();
     if ($('admJs')) return;
     $('adminX').textContent = 'Loading…';
-    const s = document.createElement('script'); s.id = 'admJs'; s.src = 'admin.js?v=3';
+    const s = document.createElement('script'); s.id = 'admJs'; s.src = 'admin.js?v=4';
     s.onload = () => { if (!window._admin) $('adminX').textContent = 'Could not open the admin page.'; };
     s.onerror = () => { s.remove(); $('adminX').textContent = 'Could not load the admin page. Check your internet and tap Admin again.'; };
     document.head.appendChild(s);
