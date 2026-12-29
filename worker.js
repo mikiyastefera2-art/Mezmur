@@ -643,8 +643,8 @@ function findDuplicate(candidate, existingList) {
 async function useKnownSinger(env, song) {
   const k = song && song.artist !== UNK && singerKey(song.artist); if (!k) return song;
   const names = {};
-  for (const s of await getCatalog(env)) if (s.artist && s.artist !== UNK && singerKey(s.artist) === k) names[s.artist] = (names[s.artist] || 0) + 1;
-  const best = Object.keys(names).sort((a, b) => names[b] - names[a])[0];
+  for (const s of await getCatalog(env)) names[s.artist] = (names[s.artist] || 0) + 1;
+  const best = Object.keys(names).filter((n) => n !== UNK && singerKey(n) === k).sort((a, b) => names[b] - names[a])[0];
   return best ? { ...song, artist: best } : song;
 }
 function songIdFor(chatUsername, messageId, channelIndex) {

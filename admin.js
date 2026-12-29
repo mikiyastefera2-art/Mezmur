@@ -89,7 +89,11 @@ html[data-theme="night"] #adminX{--bar:#7F90F0}
     Object.keys(PAGES).forEach(k => { const b = h('button', k === name ? 'on' : '', k); if (k === name) b.setAttribute('aria-current', 'page'); b.onclick = () => open(k); nav.append(b); });
     body = h('div'); root.append(h('h1', '', 'አስተዳዳሪ · Admin'), nav, body);
     const on = nav.querySelector('.on'); nav.scrollLeft = on.offsetLeft - 60;
-    $('home').scrollTop = 0; PAGES[name]();
+    $('home').scrollTop = 0;
+    if (LYR) return PAGES[name]();
+    // The pages compare songs by their lyrics, for example to keep the best copy of a duplicate.
+    const at = body; at.append(h('p', 'a-note', 'Loading lyrics…'));
+    loadLyrics().then(() => { if (at !== body) return; at.innerHTML = ''; if (LYR) PAGES[name](); else at.append(h('p', 'a-note', 'Could not load the lyrics. Check your internet.'), btn('Try again', () => open(name))); });
   }
 
   /* ---------- Overview ---------- */
