@@ -616,24 +616,36 @@ async function adminDedupe(request, env) {
   return json({ ok: true, hidden: hideIds.length });
 }
 
-function normKey(s) {
-  return String(s || "").toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, "").trim();
-}
+// Letters that sound the same (ሐ ኀ ሀ, ሠ ሰ, ዐ አ, ፀ ጸ) count as one letter.
+const TWIN = { 0x1210: 0x1200, 0x1280: 0x1200, 0x1220: 0x1230, 0x12D0: 0x12A0, 0x1340: 0x1338 };
+const normKey = (s) => String(s || "").toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, "").replace(/[ሐ-ሗኀ-ኇሠ-ሧዐ-ዖፀ-ፆ]/g, c => { const n = c.charCodeAt(0); return String.fromCharCode(TWIN[n & ~7] + (n & 7)); }).replace(/ሀ/g, "ሃ").replace(/ኣ/g, "አ");
+/* Titles in front of a singer's name (ሊቀ መዘምራን, ዘማሪት, ዲ/ን ...). They are not part of the name: "ዘማሪ ዲ/ን አቤል መክብብ" and "ዲያቆን አቤል መክብብ" are one singer.
+   The same list is in admin.js. */
+const TITLES = /^(?:[^\p{L}]*በ?(?:ዘማሪት|ዘማሪያን|ዘማርያን|ዘማሪ|ዘ\/ት|ዘ\/ዲ\/ን|ዘ\/ዲ|(?:ሊቀ|በኩረ)[\s_\-]*መዘም?ራን|ል\/መ|ሊቀ[\s_\-]*(?:መዘምር|ዲያቆናት|ጉባኤ|ብርሃናት|ካህናት|ልሳናት|ጠበብት)|ጸ[ሐሀ]ፌ[\s_\-]*ት[ዕእ]ዛዝ|መጋቤ[\s_\-]*(?:ምሥጢር|ምስጢር|ሐዲስ|ሃዲስ|ስብሐት|ብሉይ)|መምህርት|መምህር|መሪጌታ|መ[\/.]ር|ዲያቆን|ዲያቆናት|ዲ[\/.]\s*ን|ዲን|ቀሲስ|ቄስ|ቀ\/ስ|ሲስተር|ሲ\/ር|ዶ\/ር|አርቲስት|ወ\/ሮ)(?=[^\p{L}]|$)|[^\p{L}]*በ?ዲ\/(?!ን))+[^\p{L}]*/u;
+const singerKey = (a) => normKey(String(a || "").replace(TITLES, "").replace(/\(.*?\)/g, "").replace(/ገ\s*\/\s*/g, "ገብረ").replace(/ወ\s*\/\s*/g, "ወልደ").replace(/ኃ\s*\/\s*/g, "ኃይለ").replace(/ተ\s*\/\s*/g, "ተክለ")).replace(/[\u1200-\u135a]/g, (c) => String.fromCharCode(c.charCodeAt(0) & ~7)).replace(/ተደረሰ/g, "ተወደረሰ");
 function findDuplicate(candidate, existingList) {
   const cTitle = normKey(candidate.title);
-  const cArtist = normKey(candidate.artist === UNK ? "" : candidate.artist);
+  const cArtist = candidate.artist === UNK ? "" : singerKey(candidate.artist);
   const cDur = Number(candidate.dur) || 0;
   for (const ex of existingList) {
     if (ex.hidden) continue;
     if (candidate.fuid && ex.fuid && candidate.fuid === ex.fuid) return ex;
     const eTitle = normKey(ex.title);
     if (!cTitle || cTitle !== eTitle) continue;
-    const eArtist = normKey(ex.artist === UNK ? "" : ex.artist);
+    const eArtist = ex.artist === UNK ? "" : singerKey(ex.artist);
     const sameArtist = !cArtist || !eArtist || cArtist === eArtist;
     const closeDur = !cDur || !ex.dur || Math.abs(cDur - Number(ex.dur)) <= 3;
     if (sameArtist && closeDur) return ex;
   }
   return null;
+}
+// Gives a new song the spelling of its singer that the app already uses, so one singer does not get two pages.
+async function useKnownSinger(env, song) {
+  const k = song && song.artist !== UNK && singerKey(song.artist); if (!k) return song;
+  const names = {};
+  for (const s of await getCatalog(env)) if (s.artist && s.artist !== UNK && singerKey(s.artist) === k) names[s.artist] = (names[s.artist] || 0) + 1;
+  const best = Object.keys(names).sort((a, b) => names[b] - names[a])[0];
+  return best ? { ...song, artist: best } : song;
 }
 function songIdFor(chatUsername, messageId, channelIndex) {
   const ch = normChannel(chatUsername);
@@ -706,7 +718,7 @@ async function importFetch(request, env) {
       if (!m.audio && m.document && /^audio\//.test(m.document.mime_type || "")) m.audio = m.document;
       if (!m.audio) continue;
       const song = songIdFor(ch, id, idx);
-      songs.push(parseSong(m, ch, song, id) || parseSong({ ...m, caption: "", audio: { ...m.audio, title: "መዝሙር " + id } }, ch, song, id));
+      songs.push(await useKnownSinger(env, parseSong(m, ch, song, id) || parseSong({ ...m, caption: "", audio: { ...m.audio, title: "መዝሙር " + id } }, ch, song, id)));
       continue;
     }
     if (r.error_code === 429) { retryAfter = (r.parameters && r.parameters.retry_after) || 5; break; }
@@ -753,7 +765,7 @@ async function webhook(request, env) {
     const chIdx = channels.indexOf(ch);
     if (chIdx >= 0) {
       const s = parseSong(cp, ch, songIdFor(ch, cp.message_id, chIdx));
-      if (s) await upsertSongWithDedupe(env, s);
+      if (s) await upsertSongWithDedupe(env, await useKnownSinger(env, s));
     }
     return new Response("ok");
   }
@@ -766,7 +778,7 @@ async function webhook(request, env) {
       const fwdMsgId = dm.forward_from_message_id || (dm.forward_origin && dm.forward_origin.message_id) || dm.message_id;
       const s = parseSong(dm, fwdCh === "imported" ? CHANNEL : fwdCh, songIdFor(fwdCh, fwdMsgId, channelIndex(await getChannels(env, true), fwdCh)), fwdMsgId);
       if (s) {
-        const res = await upsertSongWithDedupe(env, s);
+        const res = await upsertSongWithDedupe(env, await useKnownSinger(env, s));
         await replyBot(env, dm.chat.id, res === "added" ? `✅ Imported: ${s.title} — ${s.artist}` : res === "enriched" ? `✨ Duplicate merged (updated missing info): ${s.title}` : `⏭ Skipped duplicate: ${s.title}`);
       }
     }
@@ -814,10 +826,21 @@ const SINGER_RE = /^\s*(?:በ)?\s*(ዘማሪት|ዘማሪያን|ዘማሪ|መዘ
 const LABEL_RE = /^\s*(መዝሙር|ድምፅ|ድምጽ|ሙሉ መዝሙር)\s*$/;
 const LABELS = ["መዝሙር", "ድምፅ", "ድምጽ", "ሙሉ መዝሙር"];
 const clean = (s) => s.replace(/✞|♡|❤️|💛|✝️|☦/g, " ").replace(/\s+/g, " ").replace(/^[\s\-–_.~]+|[\s\-–_.~]+$/g, "");
-const isDecor = (l) => /[┈═╭╰━─•●◉❖]|@yamazemur/.test(l) || (l.trim() !== "" && !/[\p{L}\p{N}]/u.test(l));
+const isDecor = (l) => /[┈═╭╰━─•●◉❖]|@yamazemur|^\P{Script=Ethiopic}*@\w{4,}\P{Script=Ethiopic}*$/u.test(l) || (l.trim() !== "" && !/[\p{L}\p{N}]/u.test(l));
 const okName = (n) => n.length >= 2 && n.length <= 50 && !/[፥"“”(]|\d/.test(n) && !n.startsWith("#");
 const nextLine = (body, k) => body.slice(k + 1).find((x) => x.trim()) || "";
 function findSinger(body) {
+  const lines = body.filter((l) => l.trim()).map((l) => clean(l.replace(/[_#]/g, " "))), name = labelledSinger(body);
+  if (singerKey(name)) return name;
+  // A line near the end that starts with a title. When the title stands alone, the name is on the next line.
+  for (let k = lines.length - 1; k > 0 && k >= lines.length - 7; k--) {
+    if (!TITLES.test(lines[k])) continue;
+    const n = singerKey(lines[k]) ? lines[k] : clean(lines[k] + " " + (lines[k + 1] || ""));
+    if (singerKey(n) && okName(n) && n.replace(TITLES, "").split(" ").length <= 4) return n.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "").replace(/^በ/, "");
+  }
+  return "";
+}
+function labelledSinger(body) {
   for (const l of body) { const r = l.match(SINGER_RE); if (r && okName(clean(r[2]))) return clean(r[2]); }
   for (let k = 0; k < body.length; k++) if (/^(በ)?(ዘማሪት|ዘማሪ|ዘማሪያን|መዘምራን)$/.test(clean(body[k]))) { const n = clean(nextLine(body, k)); if (okName(n)) return n; }
   for (let k = body.length - 1; k >= 0; k--) if (LABELS.includes(clean(body[k]))) { const n = clean(nextLine(body, k)); if (okName(n)) return n; break; }
@@ -833,7 +856,7 @@ function parseSong(m, chatUsername = CHANNEL, overrideId = null, msgId = m.messa
   const body = (m.caption || "").replace(/\u200b/g, "").replace(/\u00a0/g, " ").split("\n").map((l) => l.replace(/\s+$/, "")).filter((l) => !isDecor(l));
   const first = body.filter((l) => l.trim());
   let singer = findSinger(body);
-  if (!singer) { const perf = (a.performer || "").trim(); if (perf && !/መዝሙር\s*ግጥሞች/.test(perf)) singer = clean(perf); }
+  if (!singer) { const perf = (a.performer || "").trim(); if (perf && !/መዝሙር\s*ግጥሞች|ዝማሬ\s*ዳዊት|telegram|ቴሌግራም|unknown/i.test(perf)) singer = clean(perf); }
   let title = "";
   for (const l of first.slice(0, 3)) {
     if (SINGER_RE.test(l) || LABEL_RE.test(l)) continue;

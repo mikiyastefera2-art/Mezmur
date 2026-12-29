@@ -883,7 +883,7 @@ document.addEventListener('DOMContentLoaded', init);
     if (window._admin) return _admin();
     if ($('admJs')) return;
     $('adminX').textContent = 'Loading…';
-    const s = document.createElement('script'); s.id = 'admJs'; s.src = 'admin.js?v=4';
+    const s = document.createElement('script'); s.id = 'admJs'; s.src = 'admin.js?v=5';
     s.onload = () => { if (!window._admin) $('adminX').textContent = 'Could not open the admin page.'; };
     s.onerror = () => { s.remove(); $('adminX').textContent = 'Could not load the admin page. Check your internet and tap Admin again.'; };
     document.head.appendChild(s);
