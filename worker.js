@@ -73,6 +73,26 @@ export default {
 };
 
 /* ---------------- streaming ---------------- */
+/* files.json lists some songs as "@channel/post" because their file id is not known yet.
+   The first time one is played, the bot forwards that post to the admin, reads the id, deletes the copy and remembers the id. */
+const posts = new Map();
+function postFile(env, post) {
+  if (!posts.has(post)) posts.set(post, findPostFile(env, post).then((f) => { if (!f) posts.delete(post); return f; }, (e) => { posts.delete(post); throw e; }));
+  return posts.get(post);
+}
+async function findPostFile(env, post) {
+  const db = await activityDb(env);
+  const row = db && await db.prepare("SELECT fid FROM post_files WHERE post = ?1").bind(post).first().catch(() => null);
+  if (row) return row.fid;
+  const [ch, id] = post.split("/"), admin = (env.ADMIN_IDS || "").split(",")[0].trim();
+  const r = await tgApi(env, "forwardMessage", { chat_id: admin, from_chat_id: ch, message_id: +id, disable_notification: true });
+  if (!r.ok) { console.error("post", post, r.description); return null; }
+  await tgApi(env, "deleteMessage", { chat_id: admin, message_id: r.result.message_id });
+  const a = r.result.audio || r.result.document;
+  if (!a) return null;
+  if (db) await db.prepare("INSERT OR REPLACE INTO post_files VALUES (?1, ?2)").bind(post, a.file_id).run().catch((e) => console.error("D1", e));
+  return a.file_id;
+}
 async function stream(request, env, id) {
   if (!newMap || Date.now() - newAt > 60000) {
     newMap = {}; for (const s of await kvGet(env, "new", [])) if (s.fid) newMap[s.id] = [s.fid, s.size || 0]; newAt = Date.now();
@@ -83,8 +103,10 @@ async function stream(request, env, id) {
     entry = files && files[id];
   }
   if (!entry) return new Response("Not found", { status: 404, headers: cors() });
-  const [fileId, size] = entry;
+  let [fileId, size] = entry;
   if (size > 20 * 1024 * 1024) return new Response("Too large for bots", { status: 413, headers: cors() });
+  if (fileId[0] === "@") fileId = await postFile(env, fileId);
+  if (!fileId) return new Response("Telegram could not send this post", { status: 502, headers: cors() });
   let c = paths.get(fileId);
   if (!c || Date.now() - c.t > 40 * 60000) {
     const g = await (await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/getFile?file_id=${encodeURIComponent(fileId)}`)).json();
@@ -386,6 +408,7 @@ async function prepareDb(env) {
     "CREATE TABLE IF NOT EXISTS stat_recent (actor TEXT, song INTEGER, ts INTEGER NOT NULL, PRIMARY KEY (actor, song)) WITHOUT ROWID",
     "CREATE TABLE IF NOT EXISTS stat_online (actor TEXT PRIMARY KEY, ts INTEGER NOT NULL) WITHOUT ROWID",
     "CREATE TABLE IF NOT EXISTS stat_listens (user INTEGER, ts INTEGER, song INTEGER, artist TEXT, category TEXT, seconds INTEGER, completed INTEGER, skipped INTEGER, replayed INTEGER, PRIMARY KEY (user, ts)) WITHOUT ROWID",
+    "CREATE TABLE IF NOT EXISTS post_files (post TEXT PRIMARY KEY, fid TEXT NOT NULL) WITHOUT ROWID",
     "CREATE TABLE IF NOT EXISTS stat_meta (k TEXT PRIMARY KEY)",
   ].map((q) => env.db.prepare(q)));
   if (await env.db.prepare("SELECT k FROM stat_meta WHERE k = 'kv_copied'").first()) return;
