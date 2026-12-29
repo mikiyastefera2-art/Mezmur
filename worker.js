@@ -827,6 +827,7 @@ const LABEL_RE = /^\s*(መዝሙር|ድምፅ|ድምጽ|ሙሉ መዝሙር)\s*$
 const LABELS = ["መዝሙር", "ድምፅ", "ድምጽ", "ሙሉ መዝሙር"];
 const clean = (s) => s.replace(/✞|♡|❤️|💛|✝️|☦/g, " ").replace(/\s+/g, " ").replace(/^[\s\-–_.~]+|[\s\-–_.~]+$/g, "");
 const isDecor = (l) => /[┈═╭╰━─•●◉❖]|@yamazemur|^\P{Script=Ethiopic}*@\w{4,}\P{Script=Ethiopic}*$/u.test(l) || (l.trim() !== "" && !/[\p{L}\p{N}]/u.test(l));
+const LINK = /[({[]?(?:https?:\/\/|www\.|(?:t|telegram)\.me\/)[^\s)}\]]+[)}\]]?/gi;
 const okName = (n) => n.length >= 2 && n.length <= 50 && !/[፥"“”(]|\d/.test(n) && !n.startsWith("#");
 const nextLine = (body, k) => body.slice(k + 1).find((x) => x.trim()) || "";
 function findSinger(body) {
@@ -853,7 +854,7 @@ function category(text) {
 }
 function parseSong(m, chatUsername = CHANNEL, overrideId = null, msgId = m.message_id) {
   const a = m.audio; if (!a) return null;
-  const body = (m.caption || "").replace(/\u200b/g, "").replace(/\u00a0/g, " ").split("\n").map((l) => l.replace(/\s+$/, "")).filter((l) => !isDecor(l));
+  const body = (m.caption || "").replace(/\u200b/g, "").replace(/\u00a0/g, " ").replace(LINK, "").split("\n").map((l) => l.replace(/\s+$/, "")).filter((l) => !isDecor(l));
   const first = body.filter((l) => l.trim());
   let singer = findSinger(body);
   if (!singer) { const perf = (a.performer || "").trim(); if (perf && !/መዝሙር\s*ግጥሞች|ዝማሬ\s*ዳዊት|telegram|ቴሌግራም|unknown/i.test(perf)) singer = clean(perf); }
