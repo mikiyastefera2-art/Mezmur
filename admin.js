@@ -46,13 +46,17 @@ html[data-theme="night"] #adminX{--bar:#7F90F0}
   /* Compares names without punctuation and without letters that sound the same (ሐ/ኀ/ሀ, ሠ/ሰ, ዐ/አ, ፀ/ጸ) */
   const TWIN = { 0x1210: 0x1200, 0x1280: 0x1200, 0x1220: 0x1230, 0x12D0: 0x12A0, 0x1340: 0x1338 };
   const norm = s => String(s || '').toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, '').replace(/[ሐ-ሗኀ-ኇሠ-ሧዐ-ዖፀ-ፆ]/g, c => { const n = c.charCodeAt(0); return String.fromCharCode(TWIN[n & ~7] + (n & 7)); }).replace(/ሀ/g, 'ሃ').replace(/ኣ/g, 'አ');
+  /* Titles in front of a singer's name (ሊቀ መዘምራን, ዘማሪት, ዲ/ን ...). They are not part of the name: "ዘማሪ ዲ/ን አቤል መክብብ" and "ዲያቆን አቤል መክብብ" are one singer.
+     The same list is in worker.js. */
+  const TITLES = /^(?:[^\p{L}]*በ?(?:ዘማሪት|ዘማሪያን|ዘማርያን|ዘማሪ|ዘ\/ት|ዘ\/ዲ\/ን|ዘ\/ዲ|(?:ሊቀ|በኩረ)[\s_\-]*መዘም?ራን|ል\/መ|ሊቀ[\s_\-]*(?:መዘምር|ዲያቆናት|ጉባኤ|ብርሃናት|ካህናት|ልሳናት|ጠበብት)|ጸ[ሐሀ]ፌ[\s_\-]*ት[ዕእ]ዛዝ|መጋቤ[\s_\-]*(?:ምሥጢር|ምስጢር|ሐዲስ|ሃዲስ|ስብሐት|ብሉይ)|መምህርት|መምህር|መሪጌታ|መ[\/.]ር|ዲያቆን|ዲያቆናት|ዲ[\/.]\s*ን|ዲን|ቀሲስ|ቄስ|ቀ\/ስ|ሲስተር|ሲ\/ር|ዶ\/ር|አርቲስት|ወ\/ሮ)(?=[^\p{L}]|$)|[^\p{L}]*በ?ዲ\/(?!ን))+[^\p{L}]*/u;
+  const singerKey = (a) => norm(String(a || "").replace(TITLES, "").replace(/\(.*?\)/g, "").replace(/ገ\s*\/\s*/g, "ገብረ").replace(/ወ\s*\/\s*/g, "ወልደ").replace(/ኃ\s*\/\s*/g, "ኃይለ").replace(/ተ\s*\/\s*/g, "ተክለ")).replace(/[\u1200-\u135a]/g, (c) => String.fromCharCode(c.charCodeAt(0) & ~7)).replace(/ተደረሰ/g, "ተወደረሰ");
   let FILES = null;   // file sizes of the songs in songs.json
   const sizes = async () => { if (!FILES) FILES = await fetch('files.json').then(r => r.json()).catch(() => null); };
   const fileKey = s => { const z = s.size || ((FILES && FILES[s.id]) || [])[1]; return z && s.dur ? z + ':' + s.dur : ''; };
   /* Surely the same recording: same title, and the same file or the same singer and length.
      Size and length alone are not enough: parts of a series often have equal files under different titles. */
   const sameSong = (a, b) => norm(a.title) === norm(b.title) && ((fileKey(a) && fileKey(a) === fileKey(b)) ||
-    (real(a.artist) && norm(a.artist) === norm(b.artist) && a.dur && b.dur && Math.abs(a.dur - b.dur) <= 3));
+    (singerKey(a.artist) && singerKey(a.artist) === singerKey(b.artist) && a.dur && b.dur && Math.abs(a.dur - b.dur) <= 3));
   async function remove(list){
     const ids = new Set(list.map(s => String(s.id)));
     await api('POST', '/api/admin/delete', { ids: [...ids] });
@@ -85,7 +89,11 @@ html[data-theme="night"] #adminX{--bar:#7F90F0}
     Object.keys(PAGES).forEach(k => { const b = h('button', k === name ? 'on' : '', k); if (k === name) b.setAttribute('aria-current', 'page'); b.onclick = () => open(k); nav.append(b); });
     body = h('div'); root.append(h('h1', '', 'አስተዳዳሪ · Admin'), nav, body);
     const on = nav.querySelector('.on'); nav.scrollLeft = on.offsetLeft - 60;
-    $('home').scrollTop = 0; PAGES[name]();
+    $('home').scrollTop = 0;
+    if (LYR) return PAGES[name]();
+    // The pages compare songs by their lyrics, for example to keep the best copy of a duplicate.
+    const at = body; at.append(h('p', 'a-note', 'Loading lyrics…'));
+    loadLyrics().then(() => { if (at !== body) return; at.innerHTML = ''; if (LYR) PAGES[name](); else at.append(h('p', 'a-note', 'Could not load the lyrics. Check your internet.'), btn('Try again', () => open(name))); });
   }
 
   /* ---------- Overview ---------- */
@@ -274,7 +282,7 @@ html[data-theme="night"] #adminX{--bar:#7F90F0}
     const all = dupGroups(), m = msg(), order = (a, b) => !!b.lyrics - !!a.lyrics || real(b.artist) - real(a.artist) || !!a.channel - !!b.channel || byDate(a, b);
     const extra = [];   // surely-the-same copies, beyond the best one of each
     all.forEach(g => { const kept = []; g.sort(order).forEach(s => { kept.some(k => sameSong(k, s)) ? extra.push(s) : kept.push(s); }); });
-    const has = { all: () => true, imported: g => g.some(s => s.channel), singer: g => new Set(g.map(s => real(s.artist) ? norm(s.artist) : '')).size === 1 };
+    const has = { all: () => true, imported: g => g.some(s => s.channel), singer: g => new Set(g.map(s => real(s.artist) ? singerKey(s.artist) : '')).size === 1 };
     const sel = select('Show', [['all', 'All'], ['imported', 'With an imported song'], ['singer', 'Same singer']].map(([k, t]) => [k, t + ' (' + nf(all.filter(has[k]).length) + ')']), show);
     if (extra.length) body.append(h('div', 'a-card', h('b', '', nf(extra.length) + ' sure duplicates'), h('p', 'a-note', 'Same title, and the same file or the same singer and length. The best copy of each stays: the one with lyrics first, then the one you had before.'),
       h('div', 'a-f', sure('Delete all sure duplicates', 'Tap again to delete ' + nf(extra.length), b => act(m, b, async () => { const t = await remove(extra); setTimeout(() => { if (page === 'Duplicates') duplicates(sel.value); }, 1500); return t; })))));
