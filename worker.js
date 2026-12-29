@@ -2,11 +2,13 @@
 //  - streams songs from your Telegram channel through your bot   (/a/<post number>)
 //  - adds NEW channel posts to the app automatically              (/webhook)
 //  - lets the admin fix categories / names / hide songs / add singer photos  (/admin/...)
+//  - imports old posts from any public channel the bot can read  (/api/admin/import/...)
 //
 // Settings (Worker > Settings):
 //   Variables and Secrets:  BOT_TOKEN (Secret), WEBHOOK_SECRET (Secret, letters and numbers only),
 //                           FILES_URL (Text), ADMIN_IDS (Text, your Telegram number; separate several with commas)
 //   Bindings:               KV namespace, variable name  MEZMUR_KV
+const VERSION = 2;   // the admin page checks this to know whether this file is up to date
 const CHANNEL = "yamazemur_getemoche";
 const UNK = "ያልታወቀ ዘማሪ";
 const CATEGORIES = ["👏 የቸብቸቦ መዝሙራት", "🎻 የበገና መዝሙራት", "👑 የቅዱሳን መዝሙራት", "⛪️ የንግስ መዝሙራት", "💍 የሠርግ መዝሙራት", "🌦 ወቅታዊ መዝሙራት"];
@@ -53,6 +55,12 @@ export default {
       if (path === "/api/admin/channels" && request.method === "POST") return adminAddChannel(request, env);
       if ((m = path.match(/^\/api\/admin\/channels\/(.+)$/)) && request.method === "DELETE") return adminRemoveChannel(request, env, decodeURIComponent(m[1]));
       if (path === "/api/admin/dedupe" && request.method === "POST") return adminDedupe(request, env);
+      if (path === "/api/admin/bulk" && request.method === "POST") return adminBulk(request, env);
+      if (path === "/api/admin/artists/rename" && request.method === "POST") return adminRenameArtist(request, env);
+      if (path === "/api/admin/import/check" && request.method === "POST") return importCheck(request, env);
+      if (path === "/api/admin/import/exists" && request.method === "POST") return importExists(request, env);
+      if (path === "/api/admin/import/fetch" && request.method === "POST") return importFetch(request, env);
+      if (path === "/api/admin/import/save" && request.method === "POST") return importSave(request, env);
       if (path === "/webhook" && request.method === "POST") return webhook(request, env);
       if (path === "/setup") return setup(url, env);
       return new Response("Not found", { status: 404, headers: cors() });
@@ -137,16 +145,53 @@ async function adminEdit(request, env) {
   if (!/^\d+$/.test(id)) return json({ error: "bad id" }, 400);
   const ed = await kvGetFresh(env, "edits", { songs: {}, artists: {} });
   const cats = await getCategories(env, true);
-  const f = b.fields || {}, c = {};
+  const c = cleanFields(b.fields, cats);
+  if (Object.keys(c).length) ed.songs[id] = { ...(ed.songs[id] || {}), ...c };
+  const ra = b.renameArtist;
+  if (ra && typeof ra.from === "string" && typeof ra.to === "string") await renameArtist(env, ed, ra.from, ra.to);
+  await env.MEZMUR_KV.put("edits", JSON.stringify(ed));
+  return json({ ok: true });
+}
+function cleanFields(f, cats) {
+  f = f || {}; const c = {};
   if (typeof f.title === "string" && f.title.trim()) c.title = f.title.trim().slice(0, 200);
   if (typeof f.artist === "string" && f.artist.trim()) c.artist = f.artist.trim().slice(0, 100);
   if (typeof f.category === "string" && (f.category === "" || cats.includes(f.category))) c.category = f.category;
+  if (typeof f.lyrics === "string") c.lyrics = f.lyrics.replace(/\r/g, "").trim().slice(0, 12000);
   if (typeof f.hidden === "boolean") c.hidden = f.hidden;
-  if (Object.keys(c).length) ed.songs[id] = { ...(ed.songs[id] || {}), ...c };
-  const ra = b.renameArtist;
-  if (ra && typeof ra.from === "string" && typeof ra.to === "string" && ra.from.trim() && ra.to.trim()) ed.artists[ra.from.trim().slice(0, 100)] = ra.to.trim().slice(0, 100);
+  return c;
+}
+// Renames a singer everywhere, including songs edited by hand and names that were renamed before. Changes "ed"; the caller saves it.
+async function renameArtist(env, ed, from, to) {
+  from = from.trim().slice(0, 100); to = to.trim().slice(0, 100);
+  if (!from || !to || from === to) return false;
+  for (const k of Object.keys(ed.artists)) if (ed.artists[k] === from) ed.artists[k] = to;
+  ed.artists[from] = to; delete ed.artists[to];
+  for (const x of Object.values(ed.songs)) if (x.artist === from) x.artist = to;
+  const photos = await kvGetFresh(env, "photos", {});
+  if (photos[from] && !photos[to]) { photos[to] = photos[from]; delete photos[from]; await env.MEZMUR_KV.put("photos", JSON.stringify(photos)); }
+  return true;
+}
+async function adminRenameArtist(request, env) {
+  if (!(await adminUser(request, env))) return json({ error: "Admin access required" }, 403);
+  if (!env.MEZMUR_KV) return json({ error: "KV not connected" }, 500);
+  const b = await request.json().catch(() => ({}));
+  const ed = await kvGetFresh(env, "edits", { songs: {}, artists: {} });
+  if (typeof b.from !== "string" || typeof b.to !== "string" || b.from === UNK || !(await renameArtist(env, ed, b.from, b.to))) return json({ error: "Enter a different singer name" }, 400);
   await env.MEZMUR_KV.put("edits", JSON.stringify(ed));
   return json({ ok: true });
+}
+async function adminBulk(request, env) {
+  if (!(await adminUser(request, env))) return json({ error: "Admin access required" }, 403);
+  if (!env.MEZMUR_KV) return json({ error: "KV not connected" }, 500);
+  const b = await request.json().catch(() => ({}));
+  const ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter((x) => /^\d+$/.test(x));
+  const { category, artist, hidden } = b.fields || {}, c = cleanFields({ category, artist, hidden }, await getCategories(env, true));
+  if (!ids.length || ids.length > 3000 || !Object.keys(c).length) return json({ error: "Nothing to change" }, 400);
+  const ed = await kvGetFresh(env, "edits", { songs: {}, artists: {} });
+  for (const id of ids) ed.songs[id] = { ...(ed.songs[id] || {}), ...c };
+  await env.MEZMUR_KV.put("edits", JSON.stringify(ed));
+  return json({ ok: true, changed: ids.length });
 }
 async function adminPhoto(request, env, url) {
   if (!(await adminUser(request, env))) return json({ error: "not admin" }, 403);
@@ -411,11 +456,11 @@ async function getSuggested(request, env, url) {
     if (now - (ev.ts || 0) < 86400000 && !ev.skipped) plays24h[sid] = (plays24h[sid] || 0) + 1;
   }
 
-  const maxId = songs.reduce((m, s) => Math.max(m, Number(s.id) || 0), 1);
-  const ranked = songs.map((s) => {
+  const times = songs.map((s) => Date.parse(s.date) || 0), newest = Math.max(1, ...times), oldest = Math.min(newest - 1, ...times.filter(Boolean));
+  const ranked = songs.map((s, i) => {
     const sid = String(s.id);
     const totalPlays = (counts[sid] && counts[sid].total) || 0;
-    const recency = (Number(s.id) || 0) / maxId;
+    const recency = Math.max(0, (times[i] - oldest) / (newest - oldest));
     let score = Math.log1p(totalPlays) * 0.6 + recency * 0.8;
     let reason = totalPlays > 0 ? "Popular" : "Recently added";
     if (personalized) {
@@ -462,17 +507,17 @@ async function adminAnalytics(request, env) {
   }
   const counts = await kvGetFresh(env, "play_counts", {});
   const d7 = dayKey(now - 6 * 86400000), d30 = dayKey(now - 29 * 86400000);
-  const plays = {};
+  const plays = {}, daily = {};
   for (const id of Object.keys(counts)) {
     const entry = counts[id] || { total: 0, days: {} };
     let plays7d = 0, plays30d = 0;
     for (const [dk, v] of Object.entries(entry.days || {})) {
       if (dk >= d7) plays7d += v;
-      if (dk >= d30) plays30d += v;
+      if (dk >= d30) { plays30d += v; daily[dk] = (daily[dk] || 0) + v; }
     }
     plays[id] = { total: entry.total || 0, plays7d, plays30d };
   }
-  return json({ online: { active3m, active5m, windowMinutes: 3 }, plays, generatedAt: now });
+  return json({ online: { active3m, active5m, windowMinutes: 3 }, plays, daily, today: dayKey(now), version: VERSION, generatedAt: now });
 }
 
 /* ---------------- multi-channel & deduplication ---------------- */
@@ -543,6 +588,7 @@ function songIdFor(chatUsername, messageId, channelIndex) {
   for (let i = 0; i < ch.length; i++) h = (h * 31 + ch.charCodeAt(i)) % 9000;
   return 100000000 + (h + channelIndex) * 1000000 + (Number(messageId) % 1000000);
 }
+const channelIndex = (channels, ch) => { const i = channels.indexOf(ch); return i < 0 ? 99 : i; };
 async function replyBot(env, chatId, text) {
   if (!env.BOT_TOKEN || !chatId) return;
   await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/sendMessage`, {
@@ -550,6 +596,94 @@ async function replyBot(env, chatId, text) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ chat_id: chatId, text }),
   }).catch(() => {});
+}
+
+/* ---------------- import old posts ----------------
+   Bots cannot list a channel's history. Instead the bot forwards each old post to the admin's own chat,
+   reads the song from the copy, and deletes the copy straight away. */
+async function tgApi(env, method, body) {
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+    return await r.json();
+  } catch { return { ok: false, error_code: 0, description: "Telegram did not answer" }; }
+}
+async function importStart(request, env) {
+  const u = await adminUser(request, env);
+  if (!u) return { err: json({ error: "Admin access required" }, 403) };
+  if (!env.MEZMUR_KV) return { err: json({ error: "KV not connected" }, 500) };
+  const b = await request.json().catch(() => ({})), ch = normChannel(b.channel);
+  if (!/^[a-z0-9_]{4,64}$/.test(ch)) return { err: json({ error: "Enter the channel username, for example @my_channel" }, 400) };
+  const ids = (Array.isArray(b.ids) ? b.ids : []).map(Number).filter((x) => Number.isInteger(x) && x > 0);
+  return { u, ch, ids };
+}
+async function importCheck(request, env) {
+  const { err, u, ch } = await importStart(request, env); if (err) return err;
+  const [me, chat, dm] = await Promise.all([tgApi(env, "getMe"), tgApi(env, "getChat", { chat_id: "@" + ch }), tgApi(env, "sendChatAction", { chat_id: u.id, action: "typing" })]);
+  const bot = (me.result && me.result.username) || "";
+  if (!chat.ok) return json({ error: "Telegram could not find @" + ch + ". Check the spelling. Private channels have no username, so use the forward method for them." }, 404);
+  if (chat.result.type !== "channel") return json({ error: "@" + ch + " is not a channel" }, 400);
+  if (!dm.ok) return json({ error: "Open @" + bot + " in Telegram, press Start, then try again. The bot needs that to read the posts for you." }, 400);
+  const mem = me.ok ? await tgApi(env, "getChatMember", { chat_id: "@" + ch, user_id: me.result.id }) : { ok: false };
+  return json({ channel: ch, title: chat.result.title || ch, bot, botAdmin: !!(mem.ok && mem.result.status === "administrator"), locked: !!chat.result.has_protected_content });
+}
+// true = the post exists, false = deleted or never existed, null = could not tell
+async function postExists(ch, id) {
+  try {
+    const t = await (await fetch(`https://t.me/${ch}/${id}?embed=1&mode=tme`)).text();
+    return t.includes("tgme_widget_message_error") ? false : t.includes("data-post=") ? true : null;
+  } catch { return null; }
+}
+async function importExists(request, env) {
+  const { err, ch, ids } = await importStart(request, env); if (err) return err;
+  const list = ids.slice(0, 40), found = await Promise.all(list.map((id) => postExists(ch, id)));
+  if (list.length && found.every((x) => x === null)) return json({ error: "Could not look up the newest post" }, 502);
+  return json({ ids: list.filter((_, i) => found[i]) });
+}
+async function importFetch(request, env) {
+  const { err, u, ch, ids } = await importStart(request, env); if (err) return err;
+  const list = ids.slice(0, 20), found = await Promise.all(list.map((id) => postExists(ch, id)));
+  const idx = channelIndex(await getChannels(env, true), ch), songs = [], copies = [];
+  let done = 0, blocked = 0, retryAfter = 0, error = "";
+  for (; done < list.length; done++) {
+    if (found[done] === false) continue;
+    const id = list[done], r = await tgApi(env, "forwardMessage", { chat_id: u.id, from_chat_id: "@" + ch, message_id: id, disable_notification: true });
+    if (r.ok) {
+      const m = r.result; copies.push(m.message_id);
+      if (!m.audio && m.document && /^audio\//.test(m.document.mime_type || "")) m.audio = m.document;
+      if (!m.audio) continue;
+      const song = songIdFor(ch, id, idx);
+      songs.push(parseSong(m, ch, song, id) || parseSong({ ...m, caption: "", audio: { ...m.audio, title: "መዝሙር " + id } }, ch, song, id));
+      continue;
+    }
+    if (r.error_code === 429) { retryAfter = (r.parameters && r.parameters.retry_after) || 5; break; }
+    if (r.error_code === 0 || r.error_code >= 500) { retryAfter = 3; break; }
+    const d = r.description || "";
+    if (r.error_code === 401 || r.error_code === 403 || /chat not found|not a member|kicked/i.test(d)) { error = "Telegram refused: " + d + ". Make the bot an admin of @" + ch + " and press Start in the bot's chat."; break; }
+    if (/can't be forwarded|protected|forwards_restricted/i.test(d)) blocked++;
+  }
+  if (copies.length) await tgApi(env, "deleteMessages", { chat_id: u.id, message_ids: copies });
+  return json({ songs, done, blocked, retryAfter, error });
+}
+async function importSave(request, env) {
+  if (!(await adminUser(request, env))) return json({ error: "Admin access required" }, 403);
+  if (!env.MEZMUR_KV) return json({ error: "KV not connected" }, 500);
+  const b = await request.json().catch(() => ({})), cats = await getCategories(env, true);
+  const text = (x, n) => (typeof x === "string" ? x.trim().slice(0, n) : "");
+  const songs = (Array.isArray(b.songs) ? b.songs : []).slice(0, 500).filter((x) => x && Number.isSafeInteger(x.id) && x.id > 0 && /^[\w-]{10,200}$/.test(x.fid || "") && text(x.title, 200)).map((x) => {
+    const o = { id: x.id, title: text(x.title, 200), artist: text(x.artist, 100) || UNK, category: cats.includes(x.category) ? x.category : "", lyrics: text(x.lyrics, 12000), dur: Number(x.dur) || 0, date: /^\d{4}-\d\d-\d\d$/.test(x.date) ? x.date : "", fid: x.fid, fuid: text(x.fuid, 60), size: Number(x.size) || 0 };
+    const ch = normChannel(x.channel); if (/^[a-z0-9_]{4,64}$/.test(ch) && ch !== CHANNEL) { o.channel = ch; o.msgId = Number(x.msgId) || 0; }
+    return o;
+  });
+  if (!songs.length) return json({ error: "No songs to import" }, 400);
+  const list = await kvGetFresh(env, "new", []);
+  // Storage can briefly return an older copy. Saving over it would lose the previous part, so the app waits and tries again.
+  if (list.length < (Number(b.expect) || 0)) return json({ error: "Storage is still catching up", wait: true }, 409);
+  const have = new Set(list.map((x) => x.id)); let added = 0;
+  for (const o of songs) if (!have.has(o.id)) { have.add(o.id); list.push(o); added++; }
+  try { await env.MEZMUR_KV.put("new", JSON.stringify(list)); }
+  catch (e) { return json({ error: "Cloudflare did not save the songs (" + String(e.message || e).slice(0, 120) + "). The free plan has a daily limit; try again later." }, 507); }
+  newMap = null;
+  return json({ ok: true, added, total: list.length });
 }
 
 /* ---------------- new channel posts & admin forwards ---------------- */
@@ -576,7 +710,7 @@ async function webhook(request, env) {
       const fwdChat = dm.forward_from_chat || (dm.forward_origin && dm.forward_origin.chat);
       const fwdCh = normChannel(fwdChat && fwdChat.username) || "imported";
       const fwdMsgId = dm.forward_from_message_id || (dm.forward_origin && dm.forward_origin.message_id) || dm.message_id;
-      const s = parseSong(dm, fwdCh === "imported" ? CHANNEL : fwdCh, songIdFor(fwdCh, fwdMsgId, 99));
+      const s = parseSong(dm, fwdCh === "imported" ? CHANNEL : fwdCh, songIdFor(fwdCh, fwdMsgId, channelIndex(await getChannels(env, true), fwdCh)), fwdMsgId);
       if (s) {
         const res = await upsertSongWithDedupe(env, s);
         await replyBot(env, dm.chat.id, res === "added" ? `✅ Imported: ${s.title} — ${s.artist}` : res === "enriched" ? `✨ Duplicate merged (updated missing info): ${s.title}` : `⏭ Skipped duplicate: ${s.title}`);
@@ -640,7 +774,7 @@ function category(text) {
   for (const [n, rx] of rules) if (rx.test(text)) return n;
   return "";
 }
-function parseSong(m, chatUsername = CHANNEL, overrideId = null) {
+function parseSong(m, chatUsername = CHANNEL, overrideId = null, msgId = m.message_id) {
   const a = m.audio; if (!a) return null;
   const body = (m.caption || "").replace(/\u200b/g, "").replace(/\u00a0/g, " ").split("\n").map((l) => l.replace(/\s+$/, "")).filter((l) => !isDecor(l));
   const first = body.filter((l) => l.trim());
@@ -667,7 +801,7 @@ function parseSong(m, chatUsername = CHANNEL, overrideId = null) {
   }
   let lyrics = keep.join("\n").trim().replace(/\n{3,}/g, "\n\n");
   if (lyrics.replace(/\s/g, "").length < 40) lyrics = "";
-  const out = { id: overrideId || m.message_id, title, artist: singer || UNK, category: category(title + " " + lyrics), lyrics, dur: a.duration || 0, date: new Date((m.date || 0) * 1000).toISOString().slice(0, 10), fid: a.file_id, fuid: a.file_unique_id || "", size: a.file_size || 0 };
-  if (chatUsername && normChannel(chatUsername) !== CHANNEL) { out.channel = normChannel(chatUsername); out.msgId = m.message_id; }
+  const out = { id: overrideId || m.message_id, title, artist: singer || UNK, category: category(title + " " + lyrics), lyrics, dur: a.duration || 0, date: new Date(((m.forward_origin && m.forward_origin.date) || m.forward_date || m.date || 0) * 1000).toISOString().slice(0, 10), fid: a.file_id, fuid: a.file_unique_id || "", size: a.file_size || 0 };
+  if (chatUsername && normChannel(chatUsername) !== CHANNEL) { out.channel = normChannel(chatUsername); out.msgId = msgId; }
   return out;
 }
