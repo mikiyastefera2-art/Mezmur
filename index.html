@@ -800,7 +800,7 @@ function mergeData(){
     if (n.artist && n.artist !== UNK) ex.artist = n.artist;
   });
   SONGS.forEach(x => { if (amap[x.artist]) x.artist = amap[x.artist]; const e = songsEd[x.id]; if (e) Object.assign(x, e); });
-  if (!ADMIN) SONGS = SONGS.filter(x => !x.hidden);
+  SONGS = SONGS.filter(x => !x.deleted && (ADMIN || !x.hidden));
   SONGS.sort(byDate);
   if (known) SONGS.forEach(x => { if (x.category && !known.includes(x.category)) x.category = ''; });
   const ph = DATA.photos || {}; Object.keys(ph).forEach(a => { SINGER_PHOTOS[a] = STREAM + '/photo/' + ph[a]; });
@@ -1079,7 +1079,7 @@ body.playing #cover{transform:scale(1.015);box-shadow:0 24px 60px rgba(109,26,54
     if (window._admin) return _admin();
     if ($('admJs')) return;
     $('adminX').textContent = 'Loading…';
-    const s = document.createElement('script'); s.id = 'admJs'; s.src = 'admin.js?v=1';
+    const s = document.createElement('script'); s.id = 'admJs'; s.src = 'admin.js?v=2';
     s.onload = () => { if (!window._admin) $('adminX').textContent = 'Could not open the admin page.'; };
     s.onerror = () => { s.remove(); $('adminX').textContent = 'Could not load the admin page. Check your internet and tap Admin again.'; };
     document.head.appendChild(s);

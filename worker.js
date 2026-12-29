@@ -8,7 +8,7 @@
 //   Variables and Secrets:  BOT_TOKEN (Secret), WEBHOOK_SECRET (Secret, letters and numbers only),
 //                           FILES_URL (Text), ADMIN_IDS (Text, your Telegram number; separate several with commas)
 //   Bindings:               KV namespace, variable name  MEZMUR_KV
-const VERSION = 2;   // the admin page checks this to know whether this file is up to date
+const VERSION = 3;   // the admin page checks this to know whether this file is up to date
 const CHANNEL = "yamazemur_getemoche";
 const UNK = "ያልታወቀ ዘማሪ";
 const CATEGORIES = ["👏 የቸብቸቦ መዝሙራት", "🎻 የበገና መዝሙራት", "👑 የቅዱሳን መዝሙራት", "⛪️ የንግስ መዝሙራት", "💍 የሠርግ መዝሙራት", "🌦 ወቅታዊ መዝሙራት"];
@@ -56,6 +56,7 @@ export default {
       if ((m = path.match(/^\/api\/admin\/channels\/(.+)$/)) && request.method === "DELETE") return adminRemoveChannel(request, env, decodeURIComponent(m[1]));
       if (path === "/api/admin/dedupe" && request.method === "POST") return adminDedupe(request, env);
       if (path === "/api/admin/bulk" && request.method === "POST") return adminBulk(request, env);
+      if (path === "/api/admin/delete" && request.method === "POST") return adminDelete(request, env);
       if (path === "/api/admin/artists/rename" && request.method === "POST") return adminRenameArtist(request, env);
       if (path === "/api/admin/import/check" && request.method === "POST") return importCheck(request, env);
       if (path === "/api/admin/import/exists" && request.method === "POST") return importExists(request, env);
@@ -106,7 +107,7 @@ async function getCategories(env, fresh = false) {
   return Array.isArray(c) && c.length ? c : CATEGORIES.slice();
 }
 async function data(env) {
-  const list = (await kvGet(env, "new", [])).map(({ fid, size, ...rest }) => rest);
+  const list = (await kvGet(env, "new", [])).map(({ fid, ...rest }) => rest);
   return json({ new: list, edits: await kvGet(env, "edits", { songs: {}, artists: {} }), photos: await kvGet(env, "photos", {}), categories: await getCategories(env) }, 200, { "Cache-Control": "public, max-age=30" });
 }
 async function photo(env, key) {
@@ -180,6 +181,21 @@ async function adminRenameArtist(request, env) {
   if (typeof b.from !== "string" || typeof b.to !== "string" || b.from === UNK || !(await renameArtist(env, ed, b.from, b.to))) return json({ error: "Enter a different singer name" }, 400);
   await env.MEZMUR_KV.put("edits", JSON.stringify(ed));
   return json({ ok: true });
+}
+// Deletes songs from the app only; the Telegram posts stay. The mark in "edits" also covers songs that live in songs.json,
+// and stops an edited post or a second import from bringing a deleted song back.
+async function adminDelete(request, env) {
+  if (!(await adminUser(request, env))) return json({ error: "Admin access required" }, 403);
+  if (!env.MEZMUR_KV) return json({ error: "KV not connected" }, 500);
+  const b = await request.json().catch(() => ({}));
+  const ids = new Set((Array.isArray(b.ids) ? b.ids : []).map(String).filter((x) => /^\d+$/.test(x)));
+  if (!ids.size || ids.size > 3000) return json({ error: "Nothing to delete" }, 400);
+  const ed = await kvGetFresh(env, "edits", { songs: {}, artists: {} }), list = await kvGetFresh(env, "new", []);
+  for (const id of ids) ed.songs[id] = { hidden: true, deleted: true };
+  await env.MEZMUR_KV.put("edits", JSON.stringify(ed));
+  const keep = list.filter((s) => !ids.has(String(s.id)));
+  if (keep.length < list.length) { await env.MEZMUR_KV.put("new", JSON.stringify(keep)); newMap = null; }
+  return json({ ok: true, deleted: ids.size });
 }
 async function adminBulk(request, env) {
   if (!(await adminUser(request, env))) return json({ error: "Admin access required" }, 403);

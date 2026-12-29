@@ -43,7 +43,24 @@ html[data-theme="night"] #adminX{--bar:#D05A7B}
   const store = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e) { return false; } };
   const stored = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch(e) { return null; } };
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const norm = s => String(s || '').toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, '').trim();
+  /* Compares names without punctuation and without letters that sound the same (ሐ/ኀ/ሀ, ሠ/ሰ, ዐ/አ, ፀ/ጸ) */
+  const TWIN = { 0x1210: 0x1200, 0x1280: 0x1200, 0x1220: 0x1230, 0x12D0: 0x12A0, 0x1340: 0x1338 };
+  const norm = s => String(s || '').toLowerCase().replace(/[\p{P}\p{S}\s]+/gu, '').replace(/[ሐ-ሗኀ-ኇሠ-ሧዐ-ዖፀ-ፆ]/g, c => { const n = c.charCodeAt(0); return String.fromCharCode(TWIN[n & ~7] + (n & 7)); }).replace(/ሀ/g, 'ሃ').replace(/ኣ/g, 'አ');
+  let FILES = null;   // file sizes of the songs in songs.json
+  const sizes = async () => { if (!FILES) FILES = await fetch('files.json').then(r => r.json()).catch(() => null); };
+  const fileKey = s => { const z = s.size || ((FILES && FILES[s.id]) || [])[1]; return z && s.dur ? z + ':' + s.dur : ''; };
+  /* Surely the same recording: same title, and the same file or the same singer and length.
+     Size and length alone are not enough: parts of a series often have equal files under different titles. */
+  const sameSong = (a, b) => norm(a.title) === norm(b.title) && ((fileKey(a) && fileKey(a) === fileKey(b)) ||
+    (real(a.artist) && norm(a.artist) === norm(b.artist) && a.dur && b.dur && Math.abs(a.dur - b.dur) <= 3));
+  async function remove(list){
+    const ids = new Set(list.map(s => String(s.id)));
+    await api('POST', '/api/admin/delete', { ids: [...ids] });
+    const now = cur >= 0 ? SONGS[cur] : null; DATA.edits = DATA.edits || {}; DATA.edits.songs = DATA.edits.songs || {};
+    ids.forEach(id => { DATA.edits.songs[id] = { hidden: true, deleted: true }; });
+    SONGS = SONGS.filter(s => !ids.has(String(s.id))); if (now) { cur = SONGS.indexOf(now); if (cur < 0) { au.pause(); $('mini').style.display = 'none'; } }
+    rebuildIndex(); return nf(ids.size) + ' deleted ✓';
+  }
   const h = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids.filter(k => k !== null && k !== undefined)); return e; };
   const btn = (text, fn, cls) => { const b = h('button', 'a-btn' + (cls ? ' ' + cls : ''), text); b.onclick = fn; return b; };
   const input = (placeholder, value) => { const i = h('input', 'a-in'); i.placeholder = placeholder; i.setAttribute('aria-label', placeholder); i.value = value || ''; return i; };
@@ -77,15 +94,27 @@ html[data-theme="night"] #adminX{--bar:#D05A7B}
     nolyr: ['No lyrics', s => !s.lyrics], hidden: ['Hidden', s => s.hidden], imported: ['Imported', s => s.channel]
   };
   const visible = () => SONGS.filter(s => !s.hidden);
-  const dupGroups = () => { const g = new Map(); visible().forEach(s => { const k = norm(s.title); if (k) g.has(k) ? g.get(k).push(s) : g.set(k, [s]); }); return [...g.values()].filter(x => x.length > 1); };
+  /* Songs that share a title, or share a file under different titles */
+  const dupGroups = () => {
+    const at = new Map(), all = new Set();
+    visible().forEach(s => {
+      const keys = ['t' + norm(s.title), 'f' + fileKey(s)].filter(k => k.length > 1), gs = [...new Set(keys.map(k => at.get(k)).filter(Boolean))], g = gs[0] || { keys: [], songs: [] };
+      gs.slice(1).forEach(o => { g.songs.push(...o.songs); o.keys.forEach(k => { at.set(k, g); g.keys.push(k); }); all.delete(o); });
+      g.songs.push(s); keys.forEach(k => { at.set(k, g); g.keys.push(k); }); all.add(g);
+    });
+    const ok = new Set(stored('dupOk') || []);
+    return [...all].map(g => g.songs).filter(g => g.length > 1 && !ok.has(dupKey(g)));
+  };
+  const dupKey = g => g.map(s => s.id).sort().join('-');
   async function overview(){
+    await sizes(); if (page !== 'Overview') return;
     const at = body, top = h('div'); at.append(top, h('h2', '', 'Needs your attention'));
     const go = f => () => { filter = f; query = ''; limit = 40; picked.clear(); open('Songs'); }, vis = visible();
     [['No category', vis.filter(FILTERS.nocat[1]).length, 'These do not appear under any category', go('nocat')],
      ['Unknown singer', vis.filter(FILTERS.nosinger[1]).length, 'Listeners cannot find them by singer', go('nosinger')],
      ['No lyrics', vis.filter(FILTERS.nolyr[1]).length, 'Tap a song to add its lyrics', go('nolyr')],
      ['Singers without a photo', ARTISTS.filter(a => real(a) && !artistPhoto(a)).length, 'Add photos to make the home page richer', () => open('Singers')],
-     ['Repeated titles', dupGroups().length, 'Check for the same song posted twice', () => open('Duplicates')]
+     ['Possible duplicates', dupGroups().length, 'Check for the same song added twice', () => open('Duplicates')]
     ].filter(x => x[1]).forEach(([t, n, sub, fn]) => { const r = row(t, sub, fn); r.append(h('span', 'n', nf(n))); at.append(r); });
     const topBox = h('div'); at.append(topBox);
     top.append(h('p', 'a-note', 'Loading numbers…'));
@@ -93,7 +122,7 @@ html[data-theme="night"] #adminX{--bar:#D05A7B}
     catch(e) { top.textContent = ''; top.append(h('p', 'a-note', 'Could not load the numbers: ' + e.message), btn('Try again', () => open('Overview'))); return; }
     if (!at.isConnected) return;
     top.innerHTML = '';
-    if (!(stats.version >= 2)) top.append(h('div', 'a-card a-warn', h('b', '', 'Update your Cloudflare worker'), h('p', 'a-note', 'Import, bulk changes and the daily chart need the new worker.js. Copy it from GitHub, paste it into Cloudflare (Workers › mezmur-stream › Edit code) and press Deploy.')));
+    if (!(stats.version >= 3)) top.append(h('div', 'a-card a-warn', h('b', '', 'Update your Cloudflare worker'), h('p', 'a-note', 'Import, delete, bulk changes and the daily chart need the new worker.js. Copy it from GitHub, paste it into Cloudflare (Workers › mezmur-stream › Edit code) and press Deploy.')));
     const day = n => { const d = new Date(Date.parse(stats.today || new Date().toISOString().slice(0, 10)) - n * 864e5); return d.toISOString().slice(0, 10); };
     const plays = Object.values(stats.plays || {}), daily = stats.daily || {}, tile = (t, n) => h('div', 'a-card', h('span', '', t), h('b', '', nf(n)));
     top.append(h('div', 'a-tiles', tile('Online now', stats.online && stats.online.active3m), tile('Plays today', daily[day(0)]), tile('Plays, last 7 days', plays.reduce((n, p) => n + p.plays7d, 0)), tile('Mezmurs', vis.length)));
@@ -157,7 +186,7 @@ html[data-theme="night"] #adminX{--bar:#D05A7B}
         const c = select('Category', catOpts([['?', 'Set category…'], ['', '— none —']])), a = input('Set singer…'); a.setAttribute('list', 'aNames');
         const go = btn('Apply', () => { const x = {}; if (c.value !== '?') x.category = c.value; if (a.value.trim()) x.artist = a.value.trim(); if (!Object.keys(x).length) { m.textContent = 'Choose a category or type a singer first.'; return; } change(go, x); }, 'main');
         const hide = btn('Hide', () => change(hide, { hidden: true })), show = btn('Show', () => change(show, { hidden: false }));
-        bulk.append(h('div', 'a-f', c, a), h('div', 'a-f', go, hide, show), names());
+        bulk.append(h('div', 'a-f', c, a), h('div', 'a-f', go, hide, show, sure('Delete', 'Tap again to delete ' + nf(picked.size), b => act(m, b, async () => { const t = await remove(SONGS.filter(s => picked.has(String(s.id)))); picked.clear(); setTimeout(() => { if (sel.isConnected) draw(); }); return t; }))), names());
       }
       bulk.append(m);
     }
@@ -224,25 +253,32 @@ html[data-theme="night"] #adminX{--bar:#D05A7B}
   }
 
   /* ---------- Duplicates ---------- */
-  function duplicates(){
-    const all = dupGroups(), m = msg(); let max = 20;
-    body.append(h('p', 'a-note', all.length ? nf(all.length) + ' titles appear more than once. Listen, then keep one; the others are hidden, not deleted. Different singers can share a title, so keep both when they are different songs.' : 'No repeated titles found.'), m);
-    /* Exact repeats: same title, same known singer and the same length. Keeps the copy with lyrics, or the newest one. */
-    const order = (a, b) => !!b.lyrics - !!a.lyrics || real(b.artist) - real(a.artist) || byDate(a, b), extra = [];
-    all.forEach(g => { const kept = []; g.sort(order).forEach(s => { kept.some(k => real(s.artist) && norm(k.artist) === norm(s.artist) && s.dur && k.dur && Math.abs(k.dur - s.dur) <= 3) ? extra.push(s) : kept.push(s); }); });
-    if (extra.length) body.append(h('div', 'a-card', h('b', '', nf(extra.length) + ' exact repeats'), h('p', 'a-note', 'Same title, same singer and same length. One copy of each stays. You can bring any of them back in Songs › Hidden.'),
-      h('div', 'a-f', sure('Hide exact repeats', 'Tap again to hide ' + nf(extra.length), b => act(m, b, async () => { await api('POST', '/api/admin/dedupe', { hideIds: extra.map(s => String(s.id)) }); extra.forEach(s => { s.hidden = true; }); setTimeout(() => { if (page === 'Duplicates') open('Duplicates'); }, 1200); return nf(extra.length) + ' hidden ✓'; })))));
-    const list = h('div'); body.append(list);
-    const draw = () => { list.innerHTML = ''; all.slice(0, max).forEach(g => {
-      const card = h('div', 'a-card', h('b', '', g[0].title));
-      g.forEach(s => {
-        const r = row(s.artist, [s.dur ? fmt(s.dur) : '', s.date, s.lyrics ? 'lyrics' : 'no lyrics', s.channel ? '@' + s.channel : ''].filter(Boolean).join(' · '), () => load(SONGS.indexOf(s), true));
-        r.firstChild.setAttribute('aria-label', 'Listen to ' + s.title + ', ' + s.artist);
-        const keep = btn('Keep only this', () => act(m, keep, async () => { const ids = g.filter(x => x !== s).map(x => String(x.id)); await api('POST', '/api/admin/dedupe', { hideIds: ids }); g.forEach(x => { if (x !== s) x.hidden = true; }); all.splice(all.indexOf(g), 1); setTimeout(draw); return ids.length + ' hidden ✓'; }));
-        r.append(keep); card.append(r);
+  async function duplicates(show = 'all'){
+    await sizes(); if (page !== 'Duplicates') return; body.innerHTML = '';
+    const all = dupGroups(), m = msg(), order = (a, b) => !!b.lyrics - !!a.lyrics || real(b.artist) - real(a.artist) || !!a.channel - !!b.channel || byDate(a, b);
+    const extra = [];   // surely-the-same copies, beyond the best one of each
+    all.forEach(g => { const kept = []; g.sort(order).forEach(s => { kept.some(k => sameSong(k, s)) ? extra.push(s) : kept.push(s); }); });
+    const has = { all: () => true, imported: g => g.some(s => s.channel), singer: g => new Set(g.map(s => real(s.artist) ? norm(s.artist) : '')).size === 1 };
+    const sel = select('Show', [['all', 'All'], ['imported', 'With an imported song'], ['singer', 'Same singer']].map(([k, t]) => [k, t + ' (' + nf(all.filter(has[k]).length) + ')']), show);
+    if (extra.length) body.append(h('div', 'a-card', h('b', '', nf(extra.length) + ' sure duplicates'), h('p', 'a-note', 'Same title, and the same file or the same singer and length. The best copy of each stays: the one with lyrics first, then the one you had before.'),
+      h('div', 'a-f', sure('Delete all sure duplicates', 'Tap again to delete ' + nf(extra.length), b => act(m, b, async () => { const t = await remove(extra); setTimeout(() => { if (page === 'Duplicates') duplicates(sel.value); }, 1500); return t; })))));
+    body.append(m, h('p', 'a-note', all.length ? 'Check the rest by ear: tap a song to listen. Deleting removes it from the app only; the Telegram post stays.' : 'No duplicates left.'));
+    if (!all.length) return;
+    const list = h('div'); let max = 20; body.append(h('div', 'a-f', sel), list); sel.onchange = () => { max = 20; draw(); };
+    const done = g => { all.splice(all.indexOf(g), 1); setTimeout(draw); };
+    function draw(){
+      list.innerHTML = ''; const now = all.filter(has[sel.value]);
+      now.slice(0, max).forEach(g => {
+        const card = h('div', 'a-card', h('b', '', g[0].title));
+        g.forEach(s => {
+          const r = row(norm(s.title) === norm(g[0].title) ? s.artist : s.title + ' · ' + s.artist, [s.dur ? fmt(s.dur) : '', s.date, s.lyrics ? 'lyrics' : 'no lyrics', s.channel ? 'imported from @' + s.channel : ''].filter(Boolean).join(' · '), () => load(SONGS.indexOf(s), true));
+          r.firstChild.setAttribute('aria-label', 'Listen to ' + s.title + ', ' + s.artist);
+          r.append(sure('Delete', 'Sure?', b => act(m, b, async () => { const t = await remove([s]); g.splice(g.indexOf(s), 1); g.length < 2 ? done(g) : setTimeout(draw); return t; }))); card.append(r);
+        });
+        card.append(h('div', 'a-f', btn('Keep all, they are different', () => { store('dupOk', [...(stored('dupOk') || []), dupKey(g)]); done(g); }))); list.append(card);
       });
-      list.append(card);
-    }); if (all.length > max) list.append(btn('Show more', () => { max += 20; draw(); })); };
+      if (now.length > max) list.append(btn('Show more', () => { max += 20; draw(); }));
+    }
     draw();
   }
 
@@ -327,37 +363,37 @@ html[data-theme="night"] #adminX{--bar:#D05A7B}
     if (j.next < j.from) return review(holder);
     resume(holder); if (problem) holder.append(h('div', 'a-card a-warn', problem));
   }
-  function review(box){
-    box.innerHTML = '';
+  async function review(box){
+    box.innerHTML = 'Comparing with your songs…'; await sizes(); box.innerHTML = '';
     const byId = new Set(SONGS.map(s => String(s.id))), titles = new Map(); SONGS.forEach(s => { const k = norm(s.title); titles.has(k) ? titles.get(k).push(s) : titles.set(k, [s]); });
-    const same = (a, b) => (!real(a.artist) || !real(b.artist) || norm(a.artist) === norm(b.artist)) && (!a.dur || !b.dur || Math.abs(a.dur - b.dur) <= 3);
-    const mine = new Set(), fresh = [], old = [];
-    job.songs.forEach(s => { if (mine.has(s.id)) return; mine.add(s.id); const k = norm(s.title), t = titles.get(k) || []; if (byId.has(String(s.id)) || t.some(x => same(s, x))) old.push(s); else { fresh.push(s); titles.set(k, [...t, s]); } });
-    const off = new Set(), m = msg(); let max = 60;
+    const gone = (DATA.edits && DATA.edits.songs) || {}, mine = new Set(), fresh = [], old = [], twice = [], maybe = new Set();
+    job.songs.forEach(s => { if (mine.has(s.id)) return; mine.add(s.id); const k = norm(s.title), t = titles.get(k) || []; if (byId.has(String(s.id)) || (gone[s.id] && gone[s.id].deleted)) old.push(s); else if (t.some(x => sameSong(s, x))) twice.push(s); else { if (t.length) maybe.add(s.id); fresh.push(s); titles.set(k, [...t, s]); } });
+    const off = new Set(), m = msg(), dupes = h('input'); dupes.type = 'checkbox'; dupes.onchange = () => label(); let max = 60;
     const list = h('div'), c = select('Category for songs without one', catOpts([['', 'Leave without category']]));
     const go = btn('', () => act(m, go, async () => {
-      const put = fresh.filter(s => !off.has(s.id)).map(s => ({ ...s, category: s.category || c.value })); if (!put.length) throw new Error('Select at least one song.');
+      const put = [...fresh.filter(s => !off.has(s.id)), ...(dupes.checked ? twice : [])].map(s => ({ ...s, category: s.category || c.value })); if (!put.length) throw new Error('Select at least one song.');
       let expect = 0, added = 0;
       for (let i = 0; i < put.length; i += 300) {
         const part = put.slice(i, i + 300);
         for (let n = 0; ; n++) { try { const r = await api('POST', '/api/admin/import/save', { songs: part, expect }); expect = r.total; added += r.added; break; } catch(e) { if (n > 12 || !/catching up/.test(e.message)) throw e; await wait(6000); } }
         m.textContent = 'Added ' + nf(added) + ' of ' + nf(put.length) + '…'; if (i + 300 < put.length) await wait(1500);
       }
-      const ids = new Set(SONGS.map(s => s.id)); put.forEach(({ fid, size, ...s }) => { if (!ids.has(s.id)) SONGS.push(s); });
+      const ids = new Set(SONGS.map(s => s.id)); put.forEach(({ fid, ...s }) => { if (!ids.has(s.id)) SONGS.push(s); });
       const playing = cur >= 0 ? SONGS[cur] : null; SONGS.sort(byDate); if (playing) cur = SONGS.indexOf(playing); rebuildIndex();
       job = null; keepJob(); box.innerHTML = '';
       const big = put.filter(s => s.size > 20 * 1024 * 1024).length;
-      box.append(h('div', 'a-card', h('b', '', nf(put.length) + ' mezmurs added ✓'), h('p', 'a-note', 'Listeners get them within about 2 minutes.' + (big ? ' ' + nf(big) + ' over 20 MB: bots cannot stream files that big, so Telegram opens instead.' : '')), h('div', 'a-f', btn('See imported songs', () => { filter = 'imported'; query = ''; open('Songs'); }, 'main'), btn('Import another channel', () => start(box)))));
+      box.append(h('div', 'a-card', h('b', '', nf(put.length) + ' mezmurs added ✓'), h('p', 'a-note', 'Listeners get them within about 2 minutes.' + (big ? ' ' + nf(big) + ' over 20 MB: bots cannot stream files that big, so Telegram opens instead.' : '')), h('div', 'a-f', btn('Find duplicates', () => open('Duplicates'), 'main'), btn('See imported songs', () => { filter = 'imported'; query = ''; open('Songs'); }), btn('Import another channel', () => start(box)))));
       return ' ';
     }), 'main');
-    const label = () => { go.textContent = 'Add ' + nf(fresh.length - off.size) + ' songs'; };
+    const label = () => { go.textContent = 'Add ' + nf(fresh.length - off.size + (dupes.checked ? twice.length : 0)) + ' songs'; };
     const draw = () => { list.innerHTML = ''; fresh.slice(0, max).forEach(s => {
-      const x = h('input'), r = h('label', 'a-row', x, h('span', 'go', h('b', '', s.title), h('small', '', [s.artist, s.category || 'no category', s.dur ? fmt(s.dur) : '', s.date].filter(Boolean).join(' · ')))); x.type = 'checkbox'; x.checked = !off.has(s.id);
+      const x = h('input'), r = h('label', 'a-row', x, h('span', 'go', h('b', '', s.title), h('small', '', [maybe.has(s.id) ? '⚠ same title as another song' : '', s.artist, s.category || 'no category', s.dur ? fmt(s.dur) : '', s.date].filter(Boolean).join(' · ')))); x.type = 'checkbox'; x.checked = !off.has(s.id);
       x.onchange = () => { x.checked ? off.delete(s.id) : off.add(s.id); label(); }; list.append(r);
     }); if (fresh.length > max) list.append(btn('Show more', () => { max += 100; draw(); })); };
     label(); draw();
-    box.append(h('div', 'a-card', h('b', '', nf(fresh.length) + ' new songs from @' + job.ch), h('p', 'a-note', (old.length ? nf(old.length) + ' more are already in the app and will be skipped. ' : '') + 'Untick anything you do not want. You can fix names later in Songs.'),
-      fresh.length ? h('div', 'a-f', c, go) : null, fresh.length ? h('div', 'a-f', btn('Tick all', () => { off.clear(); label(); draw(); }), btn('Untick all', () => { fresh.forEach(s => off.add(s.id)); label(); draw(); })) : null, m, list, h('div', 'a-f', sure('Discard', 'Tap again to discard', () => { job = null; keepJob(); start(box); }))));
+    box.append(h('div', 'a-card', h('b', '', nf(fresh.length) + ' new songs from @' + job.ch), h('p', 'a-note', (maybe.size ? nf(maybe.size) + ' have the same title as another song; add them and compare in Duplicates. ' : '') + (old.length ? nf(old.length) + ' were imported or deleted before and are skipped. ' : '') + 'Names can be fixed later in Songs.'),
+      twice.length ? h('label', 'a-chk', dupes, 'Also add ' + nf(twice.length) + ' that you surely have already') : null,
+      fresh.length || twice.length ? h('div', 'a-f', c, go) : null, fresh.length ? h('div', 'a-f', btn('Tick all', () => { off.clear(); label(); draw(); }), btn('Untick all', () => { fresh.forEach(s => off.add(s.id)); label(); draw(); })) : null, m, list, h('div', 'a-f', sure('Discard', 'Tap again to discard', () => { job = null; keepJob(); start(box); }))));
   }
   async function channels(box){
     box.textContent = 'Loading…'; const m = msg();
