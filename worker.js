@@ -547,9 +547,17 @@ async function getSuggested(request, env, url) {
       score = Math.log1p(totalPlays) * 2.0 + recency * 1.2;
     }
     return { id: s.id, title: s.title, artist: s.artist, category: s.category || "", dur: s.dur || 0, reason, score };
-  }).sort((a, b) => b.score - a.score).slice(0, limit);
+  }).sort((a, b) => b.score - a.score);
 
-  return json({ suggestions: ranked, personalized });
+  // One mezmur from each singer
+  const seen = new Set(), picks = [];
+  for (const s of ranked) {
+    const k = singerKey(s.artist);
+    if (seen.has(k)) continue;
+    seen.add(k); picks.push(s);
+    if (picks.length === limit) break;
+  }
+  return json({ suggestions: picks, personalized });
 }
 
 /* ---------------- presence & admin analytics ---------------- */
