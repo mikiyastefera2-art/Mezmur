@@ -9,7 +9,7 @@
 //                           FILES_URL (Text), ADMIN_IDS (Text, your Telegram number; separate several with commas)
 //   Bindings:               KV namespace, variable name  MEZMUR_KV   (songs, edits, photos, playlists)
 //                           D1 database,  variable name  db          (online status, play counts, listening history)
-const VERSION = 3;   // the admin page checks this to know whether this file is up to date
+const VERSION = 4;   // the admin page checks this to know whether this file is up to date
 const CHANNEL = "yamazemur_getemoche";
 const UNK = "ያልታወቀ ዘማሪ";
 const CATEGORIES = ["👏 የቸብቸቦ መዝሙራት", "🎻 የበገና መዝሙራት", "👑 የቅዱሳን መዝሙራት", "⛪️ የንግስ መዝሙራት", "💍 የሠርግ መዝሙራት", "🌦 ወቅታዊ መዝሙራት"];
@@ -179,9 +179,12 @@ async function adminRenameArtist(request, env) {
   if (!env.MEZMUR_KV) return json({ error: "KV not connected" }, 500);
   const b = await request.json().catch(() => ({}));
   const ed = await kvGetFresh(env, "edits", { songs: {}, artists: {} });
-  if (typeof b.from !== "string" || typeof b.to !== "string" || b.from === UNK || !(await renameArtist(env, ed, b.from, b.to))) return json({ error: "Enter a different singer name" }, 400);
+  if (b.undo === true) {
+    if (!Object.hasOwn(ed.artists, b.from)) return json({ error: "This name was already changed back" }, 404);
+    delete ed.artists[b.from];
+  } else if (typeof b.from !== "string" || typeof b.to !== "string" || b.from === UNK || !(await renameArtist(env, ed, b.from, b.to))) return json({ error: "Enter a different singer name" }, 400);
   await env.MEZMUR_KV.put("edits", JSON.stringify(ed));
-  return json({ ok: true });
+  return json({ ok: true, artists: ed.artists });
 }
 // Deletes songs from the app only; the Telegram posts stay. The mark in "edits" also covers songs that live in songs.json,
 // and stops an edited post or a second import from bringing a deleted song back.

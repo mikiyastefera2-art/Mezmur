@@ -122,7 +122,7 @@ html[data-theme="night"] #adminX{--bar:#7F90F0}
     catch(e) { top.textContent = ''; top.append(h('p', 'a-note', 'Could not load the numbers: ' + e.message), btn('Try again', () => open('Overview'))); return; }
     if (!at.isConnected) return;
     top.innerHTML = '';
-    if (!(stats.version >= 3)) top.append(h('div', 'a-card a-warn', h('b', '', 'Update your Cloudflare worker'), h('p', 'a-note', 'Import, delete, bulk changes and the daily chart need the new worker.js. Copy it from GitHub, paste it into Cloudflare (Workers › mezmur-stream › Edit code) and press Deploy.')));
+    if (!(stats.version >= 4)) top.append(h('div', 'a-card a-warn', h('b', '', 'Update your Cloudflare worker'), h('p', 'a-note', 'Import, delete, bulk changes and the daily chart need the new worker.js. Copy it from GitHub, paste it into Cloudflare (Workers › mezmur-stream › Edit code) and press Deploy.')));
     const day = n => { const d = new Date(Date.parse(stats.today || new Date().toISOString().slice(0, 10)) - n * 864e5); return d.toISOString().slice(0, 10); };
     const plays = Object.values(stats.plays || {}), daily = stats.daily || {}, tile = (t, n) => h('div', 'a-card', h('span', '', t), h('b', '', nf(n)));
     top.append(h('div', 'a-tiles', tile('Online now', stats.online && stats.online.active3m), tile('Plays today', daily[day(0)]), tile('Plays, last 7 days', plays.reduce((n, p) => n + p.plays7d, 0)), tile('Mezmurs', vis.length)));
@@ -210,7 +210,7 @@ html[data-theme="night"] #adminX{--bar:#7F90F0}
     let only = false, k = '', max = 40;
     const q = input('Search singers'), c = h('input'), list = h('div'); c.type = 'checkbox';
     q.oninput = () => { k = q.value.trim().toLowerCase(); max = 40; draw(); }; c.onchange = () => { only = c.checked; draw(); };
-    body.append(q, h('label', 'a-chk', c, 'Only singers without a photo'), list);
+    body.append(q, h('label', 'a-chk', c, 'Only singers without a photo'), list, renamed(draw));
     function draw(){
       list.innerHTML = '';
       const all = ARTISTS.filter(a => real(a) && (!only || !artistPhoto(a)) && a.toLowerCase().includes(k));
@@ -222,12 +222,28 @@ html[data-theme="night"] #adminX{--bar:#7F90F0}
     }
     draw();
   }
+  /* Every "rename everywhere" that is in use, with a way back */
+  function renamed(after){
+    const box = h('div'), m = msg(), map = () => (DATA.edits && DATA.edits.artists) || {}, moved = f => SONGS.filter(x => x._from === f && !((DATA.edits.songs || {})[x.id] || {}).artist);
+    const show = () => {
+      box.innerHTML = ''; const names = Object.keys(map()); if (!names.length) return;
+      box.append(h('h2', '', 'Changed names'), h('p', 'a-note', 'Undo gives these songs their old singer back. Songs you edited one by one keep the name you gave them.'), m);
+      names.forEach(f => { const r = h('div', 'a-row', h('div', 'go', h('b', '', f), h('small', '', '→ ' + map()[f] + ' · ' + nf(moved(f).length) + ' songs')));
+        r.append(sure('Undo', 'Sure?', b => act(m, b, async () => {
+          const songs = moved(f), d = await api('POST', '/api/admin/artists/rename', { from: f, undo: true });
+          songs.forEach(x => { x.artist = f; delete x._from; }); DATA.edits.artists = d.artists; rebuildIndex(); after(); show(); return nf(songs.length) + ' songs are back with ' + f + ' ✓'; }))); box.append(r); });
+    };
+    show(); return box;
+  }
   function singer(a, after){
     $('sheet').classList.remove('page'); $('sheet').hidden = false; $('shMsg').textContent = ''; const s = $('shBody'); s.innerHTML = '';
     const n = input('Singer name', a), m = msg(), file = h('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true; n.setAttribute('list', 'aNames');
+    let joined = '';
     const save = btn('Save name', () => act(m, save, async () => {
-      const to = n.value.trim(); await api('POST', '/api/admin/artists/rename', { from: a, to });
-      SONGS.forEach(x => { if (x.artist === a) x.artist = to; });
+      const to = n.value.trim();
+      if (to !== a && ACOUNT[to] && joined !== to) { joined = to; return to + ' already has ' + nf(ACOUNT[to]) + ' songs. Join them only if this is the same person. Tap Save name again to join.'; }
+      const d = await api('POST', '/api/admin/artists/rename', { from: a, to }); if (d.artists) (DATA.edits = DATA.edits || {}).artists = d.artists;
+      SONGS.forEach(x => { if (x.artist === a) { x._from = x._from || a; x.artist = to; } });
       if (SINGER_PHOTOS[a] && !SINGER_PHOTOS[to]) { SINGER_PHOTOS[to] = SINGER_PHOTOS[a]; delete SINGER_PHOTOS[a]; }
       a = to; rebuildIndex(); after(); return 'Saved ✓';
     }), 'main');
