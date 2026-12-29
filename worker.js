@@ -7,7 +7,8 @@
 // Settings (Worker > Settings):
 //   Variables and Secrets:  BOT_TOKEN (Secret), WEBHOOK_SECRET (Secret, letters and numbers only),
 //                           FILES_URL (Text), ADMIN_IDS (Text, your Telegram number; separate several with commas)
-//   Bindings:               KV namespace, variable name  MEZMUR_KV
+//   Bindings:               KV namespace, variable name  MEZMUR_KV   (songs, edits, photos, playlists)
+//                           D1 database,  variable name  db          (online status, play counts, listening history)
 const VERSION = 3;   // the admin page checks this to know whether this file is up to date
 const CHANNEL = "yamazemur_getemoche";
 const UNK = "ያልታወቀ ዘማሪ";
@@ -367,6 +368,47 @@ async function removeFavoriteArtist(request, env, artistId) {
   return json({ ok: true, artists: list });
 }
 
+/* ---------------- activity database (D1) ---------------- */
+let dbReady = null;
+// Returns the database with its tables ready, or null when none is connected. The app keeps working without it.
+async function activityDb(env) {
+  if (!env.db) return null;
+  if (!dbReady) dbReady = prepareDb(env);
+  try { await dbReady; return env.db; } catch (e) { dbReady = null; console.error("D1", e); return null; }
+}
+async function prepareDb(env) {
+  await env.db.batch([
+    // day '' holds the all-time total of a song
+    "CREATE TABLE IF NOT EXISTS stat_plays (day TEXT, song INTEGER, n INTEGER NOT NULL, PRIMARY KEY (day, song)) WITHOUT ROWID",
+    "CREATE TABLE IF NOT EXISTS stat_recent (actor TEXT, song INTEGER, ts INTEGER NOT NULL, PRIMARY KEY (actor, song)) WITHOUT ROWID",
+    "CREATE TABLE IF NOT EXISTS stat_online (actor TEXT PRIMARY KEY, ts INTEGER NOT NULL) WITHOUT ROWID",
+    "CREATE TABLE IF NOT EXISTS stat_listens (user INTEGER, ts INTEGER, song INTEGER, artist TEXT, category TEXT, seconds INTEGER, completed INTEGER, skipped INTEGER, replayed INTEGER, PRIMARY KEY (user, ts)) WITHOUT ROWID",
+    "CREATE TABLE IF NOT EXISTS stat_meta (k TEXT PRIMARY KEY)",
+  ].map((q) => env.db.prepare(q)));
+  if (await env.db.prepare("SELECT k FROM stat_meta WHERE k = 'kv_copied'").first()) return;
+  // One-time copy of the old numbers from KV, which are left there as a backup.
+  const plays = [], listens = [], counts = env.MEZMUR_KV ? await kvGetFresh(env, "play_counts", {}) : {};
+  for (const [id, c] of Object.entries(counts)) {
+    plays.push(["", +id, c.total || 0]);
+    for (const [day, n] of Object.entries(c.days || {})) plays.push([day, +id, n]);
+  }
+  // shortcut: copies the history of the first 900 listeners (one request may read about 1000 keys), copy in pages if there are ever more
+  const keys = env.MEZMUR_KV ? (await env.MEZMUR_KV.list({ prefix: "listen:", limit: 900 })).keys : [];
+  await Promise.all(keys.map(async ({ name }) => {
+    for (const h of await kvGetFresh(env, name, [])) listens.push([+name.slice(7), h.ts, +h.mezmurId, h.artist, h.category, h.durationSeconds, +!!h.completed, +!!h.skipped, +!!h.replayed]);
+  }));
+  const from = (table, n) => `INSERT INTO ${table} SELECT ${Array.from({ length: n }, (_, i) => `value ->> ${i}`)} FROM json_each(?1) WHERE true`;
+  const listenParts = []; for (let i = 0; i < listens.length; i += 4000) listenParts.push(listens.slice(i, i + 4000));
+  // A batch is all or nothing. If two copies run at once, the second fails on stat_meta and changes nothing.
+  try {
+    await env.db.batch([
+      env.db.prepare("INSERT INTO stat_meta VALUES ('kv_copied')"),
+      env.db.prepare(from("stat_plays", 3) + " ON CONFLICT DO UPDATE SET n = n + excluded.n").bind(JSON.stringify(plays)),
+      ...listenParts.map((x) => env.db.prepare(from("stat_listens", 9) + " ON CONFLICT DO NOTHING").bind(JSON.stringify(x))),
+    ]);
+  } catch (e) { if (!(await env.db.prepare("SELECT k FROM stat_meta WHERE k = 'kv_copied'").first())) throw e; }
+}
+
 /* ---------------- listening events & debounced play counts ---------------- */
 function actorIdOf(request, u) {
   if (u && u.id) return "u:" + u.id;
@@ -377,7 +419,8 @@ function actorIdOf(request, u) {
 }
 function dayKey(ts = Date.now()) { return new Date(ts).toISOString().slice(0, 10); }
 async function logListenEvent(request, env) {
-  if (!env.MEZMUR_KV) return json({ error: "KV not connected" }, 500);
+  const db = await activityDb(env);
+  if (!db) return json({ error: "D1 not connected" }, 503);
   const u = await authUser(request, env);
   const b = await request.json().catch(() => ({}));
   const mezmurId = String(b.mezmurId || "").trim();
@@ -392,37 +435,17 @@ async function logListenEvent(request, env) {
   const now = Date.now();
   const actor = actorIdOf(request, u);
 
-  if (u && u.id) {
-    const hKey = "listen:" + u.id;
-    const hist = await kvGetFresh(env, hKey, []);
-    hist.push({ mezmurId, artist, category, durationSeconds, completed, skipped, replayed, ts: now });
-    if (hist.length > 200) hist.splice(0, hist.length - 200);
-    await env.MEZMUR_KV.put(hKey, JSON.stringify(hist));
-  }
+  // shortcut: old history rows are kept (only the newest 200 per listener are read), delete old ones if the database gets big
+  if (u) await db.prepare("INSERT OR IGNORE INTO stat_listens VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)").bind(u.id, now, +mezmurId, artist, category, durationSeconds, +completed, +skipped, +replayed).run();
 
   let counted = false;
-  let playCount = 0;
-  const counts = await kvGetFresh(env, "play_counts", {});
-  const curEntry = counts[mezmurId] || { total: 0, days: {} };
-
   if (eventType === "start" || eventType === "replay") {
-    const dedupKey = `dedup:${actor}:${mezmurId}`;
-    const lastTs = await kvGetFresh(env, dedupKey, 0);
-    if (!lastTs || now - Number(lastTs) >= 30000) {
-      await env.MEZMUR_KV.put(dedupKey, String(now), { expirationTtl: 60 });
-      curEntry.total = (curEntry.total || 0) + 1;
-      const d = dayKey(now);
-      curEntry.days = curEntry.days || {};
-      curEntry.days[d] = (curEntry.days[d] || 0) + 1;
-      const cutoff = dayKey(now - 35 * 86400000);
-      for (const dk of Object.keys(curEntry.days)) if (dk < cutoff) delete curEntry.days[dk];
-      counts[mezmurId] = curEntry;
-      await env.MEZMUR_KV.put("play_counts", JSON.stringify(counts));
-      counted = true;
-    }
+    // The same listener counts once per 30 seconds for a song: the update changes nothing when the last play is newer than that.
+    const r = await db.prepare("INSERT INTO stat_recent VALUES (?1, ?2, ?3) ON CONFLICT DO UPDATE SET ts = excluded.ts WHERE excluded.ts - ts >= 30000").bind(actor, +mezmurId, now).run();
+    counted = r.meta.changes > 0;
+    if (counted) await db.prepare("INSERT INTO stat_plays VALUES ('', ?1, 1), (?2, ?1, 1) ON CONFLICT DO UPDATE SET n = n + 1").bind(+mezmurId, dayKey(now)).run();
   }
-  playCount = curEntry.total || 0;
-  return json({ ok: true, counted, playCount });
+  return json({ ok: true, counted });
 }
 
 /* ---------------- personalized suggestions ---------------- */
@@ -449,13 +472,19 @@ async function getCatalog(env) {
     return x;
   }).filter((x) => !x.hidden);
 }
+let totals = {}, totalsAt = 0;
 async function getSuggested(request, env, url) {
   const limit = Math.max(1, Math.min(30, parseInt(url.searchParams.get("limit") || "12", 10) || 12));
   const songs = await getCatalog(env);
-  const counts = env.MEZMUR_KV ? await kvGet(env, "play_counts", {}) : {};
+  const db = await activityDb(env);
   const u = await authUser(request, env);
+  let hist = [];
+  // Suggestions still work, just less personal, when D1 has reached its daily limit.
+  try {
+    if (db && Date.now() - totalsAt > 300000) { totals = Object.fromEntries((await db.prepare("SELECT song, n FROM stat_plays WHERE day = ''").all()).results.map((x) => [x.song, x.n])); totalsAt = Date.now(); }
+    if (u && db) hist = (await db.prepare("SELECT song AS mezmurId, ts, artist, category, completed, skipped, replayed FROM stat_listens WHERE user = ?1 ORDER BY ts DESC LIMIT 200").bind(u.id).all()).results;
+  } catch (e) { console.error("D1", e); }
   const favArtists = new Set(u && env.MEZMUR_KV ? await kvGetFresh(env, "fav_artists:" + u.id, []) : []);
-  const hist = u && env.MEZMUR_KV ? await kvGetFresh(env, "listen:" + u.id, []) : [];
   const personalized = favArtists.size > 0 || hist.length >= 2;
   const now = Date.now();
 
@@ -475,7 +504,7 @@ async function getSuggested(request, env, url) {
   const times = songs.map((s) => Date.parse(s.date) || 0), newest = Math.max(1, ...times), oldest = Math.min(newest - 1, ...times.filter(Boolean));
   const ranked = songs.map((s, i) => {
     const sid = String(s.id);
-    const totalPlays = (counts[sid] && counts[sid].total) || 0;
+    const totalPlays = totals[sid] || 0;
     const recency = Math.max(0, (times[i] - oldest) / (newest - oldest));
     let score = Math.log1p(totalPlays) * 0.6 + recency * 0.8;
     let reason = totalPlays > 0 ? "Popular" : "Recently added";
@@ -499,41 +528,24 @@ async function getSuggested(request, env, url) {
 
 /* ---------------- presence & admin analytics ---------------- */
 async function presenceHeartbeat(request, env) {
-  if (!env.MEZMUR_KV) return json({ ok: true, ts: Date.now() });
-  const u = await authUser(request, env);
-  const actor = actorIdOf(request, u);
-  const now = Date.now();
-  const map = await kvGetFresh(env, "presence_map", {});
-  map[actor] = now;
-  const cutoff = now - 10 * 60000;
-  for (const k of Object.keys(map)) if (map[k] < cutoff) delete map[k];
-  await env.MEZMUR_KV.put("presence_map", JSON.stringify(map));
+  const db = await activityDb(env), now = Date.now();
+  if (db) await db.prepare("INSERT INTO stat_online VALUES (?1, ?2) ON CONFLICT DO UPDATE SET ts = excluded.ts").bind(actorIdOf(request, await authUser(request, env)), now).run();
   return json({ ok: true, ts: now });
 }
 async function adminAnalytics(request, env) {
   if (!(await adminUser(request, env))) return json({ error: "Admin access required" }, 403);
-  if (!env.MEZMUR_KV) return json({ error: "KV not connected" }, 500);
-  const now = Date.now();
-  const map = await kvGetFresh(env, "presence_map", {});
-  let active3m = 0, active5m = 0;
-  for (const k of Object.keys(map)) {
-    const age = now - Number(map[k] || 0);
-    if (age <= 3 * 60000) active3m++;
-    if (age <= 5 * 60000) active5m++;
-  }
-  const counts = await kvGetFresh(env, "play_counts", {});
-  const d7 = dayKey(now - 6 * 86400000), d30 = dayKey(now - 29 * 86400000);
-  const plays = {}, daily = {};
-  for (const id of Object.keys(counts)) {
-    const entry = counts[id] || { total: 0, days: {} };
-    let plays7d = 0, plays30d = 0;
-    for (const [dk, v] of Object.entries(entry.days || {})) {
-      if (dk >= d7) plays7d += v;
-      if (dk >= d30) { plays30d += v; daily[dk] = (daily[dk] || 0) + v; }
-    }
-    plays[id] = { total: entry.total || 0, plays7d, plays30d };
-  }
-  return json({ online: { active3m, active5m, windowMinutes: 3 }, plays, daily, today: dayKey(now), version: VERSION, generatedAt: now });
+  const db = await activityDb(env);
+  if (!db) return json({ error: "The D1 database is not connected or has reached its daily limit" }, 503);
+  const now = Date.now(), min = 60000, d7 = dayKey(now - 6 * 86400000), d30 = dayKey(now - 29 * 86400000);
+  const [, , online, songs, days] = (await db.batch([
+    db.prepare("DELETE FROM stat_online WHERE ts < ?1").bind(now - 10 * min),
+    db.prepare("DELETE FROM stat_recent WHERE ts < ?1").bind(now - min),
+    db.prepare("SELECT count(*) AS active5m, coalesce(sum(ts >= ?1), 0) AS active3m FROM stat_online WHERE ts >= ?2").bind(now - 3 * min, now - 5 * min),
+    db.prepare("SELECT song, sum(iif(day = '', n, 0)) AS total, sum(iif(day >= ?1, n, 0)) AS plays7d, sum(iif(day >= ?2, n, 0)) AS plays30d FROM stat_plays WHERE day = '' OR day >= ?2 GROUP BY song").bind(d7, d30),
+    db.prepare("SELECT day, sum(n) AS n FROM stat_plays WHERE day >= ?1 GROUP BY day").bind(d30),
+  ])).map((r) => r.results);
+  const plays = Object.fromEntries(songs.map(({ song, ...p }) => [song, p])), daily = Object.fromEntries(days.map((x) => [x.day, x.n]));
+  return json({ online: { ...online[0], windowMinutes: 3 }, plays, daily, today: dayKey(now), version: VERSION, generatedAt: now });
 }
 
 /* ---------------- multi-channel & deduplication ---------------- */
