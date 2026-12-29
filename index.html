@@ -312,7 +312,7 @@ body:not(.playing) #cover{transform:scale(.94)}
 
 <script>
 /* The song list is loaded from songs.json (made from your channel export with convert.py). */
-const DATA_V = 7;               // change this number when you upload a new songs.json or lyrics.json
+const DATA_V = 8;               // change this number when you upload a new songs.json or lyrics.json
 const UNK = 'ያልታወቀ ዘማሪ';
 const STREAM = 'https://mezmur-stream.mikotefera2.workers.dev';   // paste your streaming address here, for example 'https://mezmur-stream.yourname.workers.dev'
 function srcOf(s){ return s.audio || ((STREAM && !s._bad) ? STREAM + '/a/' + s.id : ''); }
