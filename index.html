@@ -312,21 +312,15 @@ body:not(.playing) #cover{transform:scale(.94)}
 
 <script>
 /* The song list is loaded from songs.json (made from your channel export with convert.py). */
-const DATA_V = 4;               // change this number when you upload a new songs.json or lyrics.json
+const DATA_V = 5;               // change this number when you upload a new songs.json or lyrics.json
 const UNK = 'ያልታወቀ ዘማሪ';
 const STREAM = 'https://mezmur-stream.mikotefera2.workers.dev';   // paste your streaming address here, for example 'https://mezmur-stream.yourname.workers.dev'
 function srcOf(s){ return s.audio || ((STREAM && !s._bad) ? STREAM + '/a/' + s.id : ''); }
 let SONGS = [], ARTISTS = [], ACOUNT = {}, CHANNEL = '';
 let ADMIN = false, DATA = { new: [], edits: { songs: {}, artists: {} }, photos: {} };
 
-/* SINGER PHOTOS (optional): upload photos to a "singers" folder on GitHub, then add one line per singer.
-   You can also add singerPhoto:"singers/name.jpg" directly inside a song above.
-   Use square photos about 300x300 px, under 100 KB. Missing photos show an emblem instead. */
-const SINGER_PHOTOS = {
-  // "ቀሲስ እንዳልካቸው ዳኘው": "singers/endalkachew.jpg",
-  // "ዲያቆን አቤል መክብብ": "singers/abel.jpg",
-  // "ዲያቆን ሱፍቃድ አንዳርጋቸው": "singers/sufkad.jpg",
-};
+/* Singer photos: "photos" in songs.json points to the "singers" folder. A photo added on the admin page wins. */
+const SINGER_PHOTOS = {};
 
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { try { tg.ready(); tg.expand(); if (tg.requestFullscreen) tg.requestFullscreen(); } catch(e){} }
@@ -389,8 +383,8 @@ const LOOKS = [   // word in the category name, colour, icon
 function theme(cat, name){ const l = LOOKS.find(x => x[0].test(cat || '')); return l ? [l[1], l[2]] : [tone(name), EMB]; }
 function initial(el, name){ el.style.background = tone(name); el.textContent = name[0]; }
 function paint(el, i, cat){ const t = theme(cat, SONGS[i] && SONGS[i].artist); el.style.background = t[0]; el.innerHTML = t[1]; }
-function photoOf(i){ const x = SONGS[i]; return x.singerPhoto || SINGER_PHOTOS[x.artist] || ''; }
-function artistPhoto(a){ const x = SONGS.find(z => z.artist === a && z.singerPhoto); return SINGER_PHOTOS[a] || (x ? x.singerPhoto : ''); }
+function photoOf(i){ const x = SONGS[i]; return x.singerPhoto || SINGER_PHOTOS[x.artist] || SINGER_PHOTOS[x._from] || ''; }
+function artistPhoto(a){ const i = SINGER_PHOTOS[a] ? -1 : SONGS.findIndex((z, k) => z.artist === a && photoOf(k)); return SINGER_PHOTOS[a] || (i < 0 ? '' : photoOf(i)); }
 function avatar(el, url, fallback){
   el.classList.remove('photo'); el._u = url; fallback();
   if (!url) return;
@@ -741,7 +735,7 @@ async function init(){
   let baseSongs = [];
   try {
     const d = await songsP;
-    CHANNEL = d.channel;
+    CHANNEL = d.channel; Object.assign(SINGER_PHOTOS, d.photos);
     baseSongs = d.songs || [];
     SONGS = baseSongs.map(s => Object.assign({}, s));
     LOADED = true;
@@ -799,7 +793,7 @@ document.addEventListener('DOMContentLoaded', init);
       const sa = (favA.has(a.artist) ? 5 : 0) + (recentIds.has(String(a.id)) ? -3 : 0);
       const sb = (favA.has(b.artist) ? 5 : 0) + (recentIds.has(String(b.id)) ? -3 : 0);
       return sb - sa;
-    }).slice(0, 8).map(s => ({ id: s.id, title: s.title, artist: s.artist, category: s.category, reason: favA.has(s.artist) ? 'Favorite singer' : 'Recently added' }));
+    }).filter((s, i, all) => all.findIndex(x => x.artist === s.artist) === i).slice(0, 8).map(s => ({ id: s.id, title: s.title, artist: s.artist, category: s.category, reason: favA.has(s.artist) ? 'Favorite singer' : 'Recently added' }));
   }
 
   function renderSugCards(container, list){
