@@ -22,5 +22,5 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), here = u.origin === location.origin; if (e.request.method !== 'GET') return;
   if (here && e.request.mode === 'navigate') e.respondWith(page(e));
   else if (u.href === 'https://telegram.org/js/telegram-web-app.js' || u.host === 'fonts.googleapis.com') e.respondWith(soon(e));
-  else if (here && u.pathname.includes('/singers/')) e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(r => put(e.request, r))));   // a changed photo gets a new file name
+  else if (here && /\/(singers\/|logo-)/.test(u.pathname)) e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(r => put(e.request, r))));   // a changed photo gets a new file name
 });
