@@ -60,8 +60,7 @@ svg.st{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-
 #home{min-height:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--track) transparent;padding:calc(12px + var(--st)) calc(16px + var(--sr)) calc(160px + var(--sb)) calc(16px + var(--sl))}
 .bar{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:14px 12px;align-items:center;margin-bottom:16px}
 .brand{display:flex;align-items:center;gap:12px;min-width:0}
-.logo{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--card);color:var(--gold)}
-.logo svg{width:30px;height:30px}
+.logo{flex:none;width:54px;height:54px;border-radius:50%;background:var(--card);object-fit:cover}
 h1{font:700 25px/1.4 var(--serif)}
 .brand p{color:var(--mu);font-size:13px;line-height:1.4}
 #themeBtn{background:var(--s1);border:1px solid var(--line);color:var(--tx)}
@@ -245,7 +244,7 @@ body.wait #play::after,body.wait #mPlay::after{content:"";position:absolute;inse
 <body>
 <div class="app">
 <aside class="side">
-  <div class="brand"><div class="logo"></div><div><b>መዝሙር</b><p>Tewahedo Mezmur</p></div></div>
+  <div class="brand"><img class="logo" src="logo-1.jpg" width="54" height="54" alt=""><div><b>መዝሙር</b><p>Tewahedo Mezmur</p></div></div>
   <nav>
     <button class="nv" id="navS"><i data-i="note"></i>ሁሉም መዝሙሮች</button>
     <button class="nv" id="navA"><i data-i="user"></i>ዘማሪያን</button>
@@ -257,7 +256,7 @@ body.wait #play::after,body.wait #mPlay::after{content:"";position:absolute;inse
 </aside>
 <main id="home">
   <header class="bar">
-    <div class="brand"><div class="logo"></div><div><h1>መዝሙር</h1><p>እንኳን ደህና መጡ</p></div></div>
+    <div class="brand"><img class="logo" src="logo-1.jpg" width="54" height="54" alt=""><div><h1>መዝሙር</h1><p>እንኳን ደህና መጡ</p></div></div>
     <button class="icb" id="themeBtn"></button>
     <div class="search">
       <svg class="st" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
@@ -396,7 +395,6 @@ const I = {
 const ARM = '<path d="M10.6 9.4L9 4.5l3-3 3 3-1.6 4.9z"/><circle cx="12" cy="4.6" r=".9" fill="#1A1F3D" fill-opacity=".55"/>';
 const EMB = '<svg viewBox="0 0 24 24"><path d="M12 7.6l4.4 4.4-4.4 4.4L7.6 12zm0 2.7L10.3 12l1.7 1.7 1.7-1.7z" fill-rule="evenodd"/>' + [0, 90, 180, 270].map(d => '<g transform="rotate(' + d + ' 12 12)">' + ARM + '</g>').join('') + '</svg>';
 document.querySelectorAll('[data-i]').forEach(e => e.innerHTML = I[e.dataset.i]);
-document.querySelectorAll('.logo').forEach(e => e.innerHTML = EMB);
 
 function applyTheme(t){
   document.documentElement.setAttribute('data-theme', t);
