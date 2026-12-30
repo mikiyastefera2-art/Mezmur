@@ -53,6 +53,8 @@ Some songs play straight from a channel post. The very first play of one of thes
 
 ## Colours: why this one
 
+> **Update, 30 December:** the owner preferred the earlier indigo and gold, so those colours are back. The text below describes the green version that was tried.
+
 Three systems were tried on the real pages, by day and by night. Numbers are contrast; 4.5 is the minimum for text.
 
 | System | Main text, day / night | Small text, day / night | Decision |
