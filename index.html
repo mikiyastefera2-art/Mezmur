@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Ethiopic:wght@400..700&family=Noto+Serif+Ethiopic:wght@600..700&display=swap">
 <link rel="preconnect" href="https://mezmur-stream.mikotefera2.workers.dev" crossorigin>
-<meta name="theme-color" content="#F3F6F1">
+<meta name="theme-color" content="#F5F7FC">
 <script>
 /* Day or night: the listener's own choice, else what Telegram uses, else what the phone uses */
 function autoTheme(){
@@ -20,12 +20,12 @@ document.documentElement.setAttribute('data-theme', autoTheme());
 </script>
 <style>
 /* ---------- Colours. Every colour that differs between day and night lives here. ---------- */
-/* Juniper and beeswax: the green of the trees around our churches, and the light of a wax candle. --rub is the red ink that marks a chorus. */
-:root{--bg:#F3F6F1;--s1:#FFFFFF;--s2:#E3EAE1;--tx:#14211B;--mu:#4F5E56;--acc:#1D5746;--pri:#1D5746;--on:#FFFFFF;--line:#14211B1f;--track:#14211B2b;--card:#1B4B3C;--tint:.2;--rub:#9B2D22;--shade:0 10px 28px #14211B24;color-scheme:light;
-  --gold:#E8BF6C;--ink:#17211B;--soft:#CFE0D6;--serif:"Noto Serif Ethiopic","Noto Sans Ethiopic",serif;--ly:20px;
+/* Indigo and gold */
+:root{--bg:#F5F7FC;--s1:#FFFFFF;--s2:#E8ECF7;--tx:#151B38;--mu:#545C7D;--acc:#2C3C9C;--pri:#2C3C9C;--on:#FFFFFF;--line:#151B381f;--track:#151B3829;--card:#26348C;--tint:.2;--shade:0 10px 30px #151B3826;color-scheme:light;
+  --gold:#F2C462;--ink:#1A1F3D;--soft:#D5DBF7;--serif:"Noto Serif Ethiopic","Noto Sans Ethiopic",serif;--ly:20px;
   --st:var(--tg-top,env(safe-area-inset-top,0px));--sb:max(env(safe-area-inset-bottom,0px),var(--tg-bottom,0px));--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);
   --weave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' fill='none' stroke='%23fff' stroke-opacity='.09' stroke-width='1.5'%3E%3Cpath d='M0 24L24 0l24 24-24 24zM12 24l12-12 12 12-12 12zM0 0l12 12M48 0L36 12M0 48l12-12M48 48L36 36'/%3E%3C/svg%3E")}
-[data-theme="night"]{--bg:#0C1411;--s1:#15201B;--s2:#20302A;--tx:#E9F0EA;--mu:#A2B3A9;--acc:#E8BF6C;--pri:#E8BF6C;--on:#17211B;--line:#E9F0EA1f;--track:#E9F0EA33;--card:#1A4537;--tint:.55;--rub:#F29A86;--shade:0 10px 30px #0008;color-scheme:dark}
+[data-theme="night"]{--bg:#0F1329;--s1:#191F3C;--s2:#242B4D;--tx:#ECEFFA;--mu:#A7AFCF;--acc:#F2C462;--pri:#F2C462;--on:#1A1F3D;--line:#ECEFFA1f;--track:#ECEFFA33;--card:#25317F;--tint:.6;--shade:0 10px 30px #0007;color-scheme:dark}
 
 /* ---------- Base ---------- */
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
@@ -46,7 +46,7 @@ svg.st{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-
 .pill2 svg{width:20px;height:20px}
 .pill2.on{border-color:var(--acc);color:var(--acc)}
 .tgbtn{display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;margin-top:12px;border-radius:14px;background:var(--pri);color:var(--on);font-weight:700}
-.art{position:relative;flex:none;display:grid;place-items:center;overflow:hidden;width:52px;height:52px;border-radius:12px;color:#F3DCA6}
+.art{position:relative;flex:none;display:grid;place-items:center;overflow:hidden;width:52px;height:52px;border-radius:12px;color:#F7D58A}
 .art svg{width:54%;height:54%}.art svg[stroke]{fill:none}
 .art.round{border-radius:50%}
 .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.art img.soon{opacity:0}
@@ -162,7 +162,7 @@ body:not(.playing) #cover{transform:scale(.94)}
 #lyr,.sidelyr{font:600 var(--ly)/1.8 var(--serif);overflow-wrap:break-word}
 .stz{margin-bottom:1.5em}
 .stz .in{padding-left:1em;border-left:3px solid var(--acc)}   /* lines the post itself sets apart */
-.az{display:flex;align-items:center;gap:12px;margin:.6em 0;color:var(--rub);font-size:.8em}
+.az{display:flex;align-items:center;gap:12px;margin:.6em 0;color:var(--acc);font-size:.8em}
 .az::after{content:"";flex:1;height:2px;border-radius:1px;background:currentColor;opacity:.3}
 #infoBox{height:auto;max-height:100%;padding:6px 18px 18px;border-radius:22px;background:var(--s1)}
 .irow{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -203,7 +203,7 @@ body.wait #play::after,body.wait #mPlay::after{content:"";position:absolute;inse
 }
 
 /* ---------- Pop-up sheet and admin forms ---------- */
-#sheet{position:fixed;inset:0;z-index:100;background:#060A08b3;display:flex;align-items:flex-end;justify-content:center}
+#sheet{position:fixed;inset:0;z-index:100;background:#080B1Ab3;display:flex;align-items:flex-end;justify-content:center}
 #sheet[hidden]{display:none}
 #sheet .box{width:min(100%,520px);max-height:calc(100% - var(--st) - 24px);overflow:auto;overscroll-behavior:contain;background:var(--s1);border-radius:24px 24px 0 0;padding:16px calc(16px + var(--sr)) calc(16px + var(--sb)) calc(16px + var(--sl))}
 #sheet .pill2{background:var(--s2)}#shX{float:right}
@@ -405,20 +405,20 @@ if (tg) try { tg.onEvent('themeChanged', () => applyTheme(autoTheme())); } catch
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme(autoTheme()));
 
 const HOLD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
-const TONES = ['#2E503E', '#244F59', '#394863', '#50405C', '#5D402D'];   // one lightness and one strength, only the hue changes, so no singer or category shouts
+const TONES = ['#3C456E', '#4B3A8C', '#1F5B87', '#6B3A7C', '#2C5C5A'];
 const tone = name => TONES[[...(name || '')].reduce((n, c) => n + c.charCodeAt(0), 0) % TONES.length];
 const LOOKS = [   // word in the category name, colour, icon
-  [/ቸብቸቦ/, '#713729', HOLD+'<ellipse cx="12" cy="6" rx="6.5" ry="2.5"/><path d="M5.5 6L8 19c.4 1.4 7.6 1.4 8 0l2.5-13M6.6 11.5L12 19.5l5.4-8"/></svg>'],
-  [/በገና/, '#62441A', HOLD+'<path d="M6 3l1.6 14M18 3l-1.6 14M4.5 5.5h15M7 17h10v4H7zM10 5.5V17M12 5.5V17M14 5.5V17"/></svg>'],
-  [/ቅዱሳን/, '#364973', HOLD+'<circle cx="12" cy="9" r="3"/><circle cx="12" cy="9" r="6.5"/><path d="M4.5 21c.8-3.4 3.6-4.5 7.5-4.5s6.7 1.1 7.5 4.5"/></svg>'],
-  [/ንግስ|ንግሥ/, '#185454', HOLD+'<path d="M12 2v5M10.2 3.8h3.6M3.5 13L12 7l8.5 6M6 11.5V21h12v-9.5M10 21v-4a2 2 0 014 0v4"/></svg>'],
-  [/ሠርግ|ሰርግ/, '#673954', HOLD+'<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg>'],
-  [/ወቅታዊ/, '#395233', HOLD+'<rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.5v5M9.8 14.5h4.4"/></svg>'],
-  [/ምንባብ/, '#524B22', HOLD+'<path d="M12 6.5C9.5 4.8 6.5 4.5 3.5 5v13.5c3-.5 6-.2 8.5 1.5 2.5-1.7 5.5-2 8.5-1.5V5c-3-.5-6-.2-8.5 1.5zM12 6.5V20"/></svg>'],
-  [/ሕማማት/, '#73333A', HOLD+'<path d="M12 3v18M6.5 8.5h11"/></svg>'],
-  [/መተት/, '#3C4D59', HOLD+'<path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v6H5a1 1 0 01-1-1zM20 14h-3v6h2a1 1 0 001-1z"/></svg>'],
-  [/ወረብ/, '#6C3D1D', HOLD+'<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v9c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 9l4.5 9.5M19 9l-4.5 9.5"/></svg>'],
-  [/ጾም/, '#51406D', HOLD+'<rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>']
+  [/ቸብቸቦ/, '#A63D2A', HOLD+'<ellipse cx="12" cy="6" rx="6.5" ry="2.5"/><path d="M5.5 6L8 19c.4 1.4 7.6 1.4 8 0l2.5-13M6.6 11.5L12 19.5l5.4-8"/></svg>'],
+  [/በገና/, '#80540A', HOLD+'<path d="M6 3l1.6 14M18 3l-1.6 14M4.5 5.5h15M7 17h10v4H7zM10 5.5V17M12 5.5V17M14 5.5V17"/></svg>'],
+  [/ቅዱሳን/, '#34449F', HOLD+'<circle cx="12" cy="9" r="3"/><circle cx="12" cy="9" r="6.5"/><path d="M4.5 21c.8-3.4 3.6-4.5 7.5-4.5s6.7 1.1 7.5 4.5"/></svg>'],
+  [/ንግስ|ንግሥ/, '#0F6466', HOLD+'<path d="M12 2v5M10.2 3.8h3.6M3.5 13L12 7l8.5 6M6 11.5V21h12v-9.5M10 21v-4a2 2 0 014 0v4"/></svg>'],
+  [/ሠርግ|ሰርግ/, '#85306A', HOLD+'<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg>'],
+  [/ወቅታዊ/, '#2F6A3C', HOLD+'<rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.5v5M9.8 14.5h4.4"/></svg>'],
+  [/ምንባብ/, '#6A5312', HOLD+'<path d="M12 6.5C9.5 4.8 6.5 4.5 3.5 5v13.5c3-.5 6-.2 8.5 1.5 2.5-1.7 5.5-2 8.5-1.5V5c-3-.5-6-.2-8.5 1.5zM12 6.5V20"/></svg>'],
+  [/ሕማማት/, '#7A2338', HOLD+'<path d="M12 3v18M6.5 8.5h11"/></svg>'],
+  [/መተት/, '#43505F', HOLD+'<path d="M4 14v-2a8 8 0 0116 0v2M4 14h3v6H5a1 1 0 01-1-1zM20 14h-3v6h2a1 1 0 001-1z"/></svg>'],
+  [/ወረብ/, '#86401C', HOLD+'<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v9c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 9l4.5 9.5M19 9l-4.5 9.5"/></svg>'],
+  [/ጾም/, '#54407A', HOLD+'<rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>']
 ];
 function theme(cat, name){ const l = LOOKS.find(x => x[0].test(cat || '')); return l ? [l[1], l[2]] : [tone(name), EMB]; }
 const SINGER_PHOTOS = {};   // "photos" in songs.json points to the "singers" folder; a photo added on the admin page wins
@@ -558,7 +558,7 @@ function openAdmin(){
   if (window._admin) return _admin();
   if ($('admJs')) return;
   $('adminX').textContent = 'Loading…';
-  const s = el('script'); s.id = 'admJs'; s.src = 'admin.js?v=6';
+  const s = el('script'); s.id = 'admJs'; s.src = 'admin.js?v=7';
   s.onload = () => { if (!window._admin) $('adminX').textContent = 'Could not open the admin page.'; };
   s.onerror = () => { s.remove(); $('adminX').textContent = 'Could not load the admin page. Check your internet and tap Admin again.'; };
   document.head.append(s);
@@ -1070,9 +1070,10 @@ async function loadFast(file, v, ok){
   }
 }
 async function init(){
+  ADMIN = !!(tg && tg.initData) && keep.get('adm', 0) === 1;   // only shows the button at once; the server checks every admin action itself
   renderList(); DATA = { ...DATA, ...keep.get('data_cache_v1', {}) };
   const get = (path, opt) => fetchTimed(STREAM + path, opt, 8000).then(r => r.ok ? r.json() : null).catch(() => null);
-  const dataP = get('/data'), meP = tg && tg.initData ? get('/whoami', { headers: { 'X-Init-Data': tg.initData } }) : null;
+  const who = () => get('/whoami', { headers: { 'X-Init-Data': tg.initData } }), dataP = get('/data'), meP = tg && tg.initData ? who().then(d => d || who()) : null;   // asks twice when there is no answer
   if (!meP) { beatAt = 0; beat(); }   // /whoami already tells the server that this listener is here
   let songs;
   try { const d = await loadFast('songs.json', DATA_V, d => d && Array.isArray(d.songs) && d.songs.length > 0); CHANNEL = d.channel; Object.assign(SINGER_PHOTOS, d.photos); songs = d.songs; LOADED = true; }
@@ -1089,10 +1090,11 @@ async function init(){
     if (Array.isArray(me.artists)) setFavArtists(me.artists);
     if (Array.isArray(me.recent) && hist.length < 5) hist = me.recent.reverse().map(r => { const s = SONGS[at(r.song)]; return s && { id: s.id, artist: s.artist, category: s.category || '', ts: r.ts }; }).filter(Boolean);
   }
-  const admin = !!(me && me.admin), same = !fresh || JSON.stringify(fresh) === JSON.stringify(keep.get('data_cache_v1', 0));
+  const admin = me ? !!me.admin : ADMIN, same = !fresh || JSON.stringify(fresh) === JSON.stringify(keep.get('data_cache_v1', 0));
   if (same && admin === ADMIN) { if (me) { sugIds = null; if (isHome()) drawHome(); } return; }   // nothing new, so nothing to draw again
   if (fresh) { DATA = fresh; keep.set('data_cache_v1', fresh); if (Array.isArray(DATA.categories) && DATA.categories.length) setCats(DATA.categories); }
-  ADMIN = admin; const id = cur >= 0 ? idOf(cur) : null;
+  ADMIN = admin; keep.set('adm', admin ? 1 : 0); if (!admin && tab === 'admin') tab = 'songs';
+  const id = cur >= 0 ? idOf(cur) : null;
   mergeData(songs); if (id !== null) { cur = at(id); if (cur >= 0) renderInfo(SONGS[cur]); }
   sugIds = null; renderList();
 }

@@ -198,7 +198,8 @@ function isAdmin(u, env) {
 async function whoami(request, env) {
   const u = await authUser(request, env);
   if (!u) return json({ admin: false });
-  const quiet = (p) => p.catch((e) => { console.error("whoami", e); return null; });   // the app keeps its own copy when something is missing
+  // The app keeps its own copy when something is missing. A slow database must not hold back the answer, because the admin button waits for it.
+  const quiet = (p) => Promise.race([p.catch((e) => { console.error("whoami", e); return null; }), new Promise((r) => setTimeout(r, 2500, null))]);
   const [artists, recent] = await Promise.all([quiet(userGet(env, u.id, "fav_artists")), quiet(recentPlays(env, u.id)), quiet(markOnline(env, "u:" + u.id))]);
   return json({ admin: isAdmin(u, env), artists, recent });
 }

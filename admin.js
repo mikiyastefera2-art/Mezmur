@@ -1,8 +1,8 @@
 /* Admin page. index.html loads this file only when an admin opens the Admin tab. */
 (() => {
   document.head.appendChild(document.createElement('style')).textContent = `
-#adminX{--bar:#2F7A63;max-width:900px;margin:0 auto;padding:0}
-html[data-theme="night"] #adminX{--bar:#6FB39B}
+#adminX{--bar:#4557C4;max-width:900px;margin:0 auto;padding:0}
+html[data-theme="night"] #adminX{--bar:#7F90F0}
 #adminX h1{font-family:"Noto Serif Ethiopic",serif;font-size:24px}
 #adminX h2{font-size:17px;margin:24px 0 8px;line-height:1.5}
 #adminX .nav{display:flex;gap:8px;overflow-x:auto;margin:8px -16px 14px;padding:2px 16px;scrollbar-width:none}
