@@ -66,6 +66,7 @@ async function route(request, env) {
   if ((m = path.match(/^\/api\/artists\/(.+)\/favorite$/)) && request.method === "DELETE") return followArtist(request, env, decodeURIComponent(m[1]), false);
   if (path === "/api/events/listen" && request.method === "POST") return logListenEvent(request, env);
   if (path === "/api/presence/heartbeat" && request.method === "POST") return presenceHeartbeat(request, env);
+  if (path === "/api/error" && request.method === "POST") return saveError(request, env);
   if (path === "/api/admin/analytics" && request.method === "GET") return adminAnalytics(request, env);
   if (path === "/api/admin/channels" && request.method === "GET") return adminGetChannels(request, env);
   if (path === "/api/admin/channels" && request.method === "POST") return adminAddChannel(request, env);
@@ -545,6 +546,18 @@ const ONLINE = 6 * 60000;
 async function markOnline(env, actor) {
   const db = await activityDb(env);
   if (db) await db.prepare("INSERT INTO stat_online VALUES (?1, ?2) ON CONFLICT DO UPDATE SET ts = excluded.ts").bind(actor, Date.now()).run();
+}
+// Errors from the app on people's phones, kept 7 days in KV as "err:...". Only the error text and the phone's browser version, nobody's name or number.
+const errorsSeen = new Set();
+async function saveError(request, env) {
+  if (!(await authUser(request, env))) return json({ error: "Open the app from Telegram" }, 401);
+  const b = await request.json().catch(() => ({})), text = String(b.text || "").slice(0, 1000), agent = String(b.agent || "").slice(0, 200);
+  const id = [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(text)))].slice(0, 8).map((x) => x.toString(16).padStart(2, "0")).join(""), key = "err:" + id;
+  // shortcut: at most 20 different errors per running copy of the Worker, so errors cannot use up the daily KV writes. Move to D1 if more are needed.
+  if (!text || errorsSeen.has(id) || errorsSeen.size >= 20) return json({ ok: true });
+  errorsSeen.add(id);
+  if (!(await env.MEZMUR_KV.get(key))) await env.MEZMUR_KV.put(key, JSON.stringify({ text, agent, ts: Date.now() }), { expirationTtl: 604800 });
+  return json({ ok: true });
 }
 async function presenceHeartbeat(request, env) {
   await markOnline(env, actorIdOf(request, await authUser(request, env)));
