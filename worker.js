@@ -42,6 +42,8 @@ export default {
     if (!r.headers.has("Cache-Control")) r.headers.set("Cache-Control", PRIVATE);
     return r;
   },
+  // Runs every minute from 07:00 to 10:00 in Ethiopia (cron "* 4-6 * * *")
+  async scheduled(event, env) { await sendDaily(env, event.scheduledTime); },
 };
 async function route(request, env) {
   const url = new URL(request.url), path = url.pathname;
@@ -66,6 +68,7 @@ async function route(request, env) {
   if ((m = path.match(/^\/api\/artists\/(.+)\/favorite$/)) && request.method === "DELETE") return followArtist(request, env, decodeURIComponent(m[1]), false);
   if (path === "/api/events/listen" && request.method === "POST") return logListenEvent(request, env);
   if (path === "/api/presence/heartbeat" && request.method === "POST") return presenceHeartbeat(request, env);
+  if (path === "/api/notify" && request.method === "POST") return setNotify(request, env);
   if (path === "/api/error" && request.method === "POST") return saveError(request, env);
   if (path === "/api/admin/analytics" && request.method === "GET") return adminAnalytics(request, env);
   if (path === "/api/admin/channels" && request.method === "GET") return adminGetChannels(request, env);
@@ -201,8 +204,8 @@ async function whoami(request, env) {
   if (!u) return json({ admin: false });
   // The app keeps its own copy when something is missing. A slow database must not hold back the answer, because the admin button waits for it.
   const quiet = (p) => Promise.race([p.catch((e) => { console.error("whoami", e); return null; }), new Promise((r) => setTimeout(r, 2500, null))]);
-  const [artists, recent] = await Promise.all([quiet(userGet(env, u.id, "fav_artists")), quiet(recentPlays(env, u.id)), quiet(markOnline(env, "u:" + u.id))]);
-  return json({ admin: isAdmin(u, env), artists, recent });
+  const [artists, recent, notify] = await Promise.all([quiet(userGet(env, u.id, "fav_artists")), quiet(recentPlays(env, u.id)), quiet(getsNotices(env, u.id)), quiet(markOnline(env, "u:" + u.id))]);
+  return json({ admin: isAdmin(u, env), artists, recent, notify });
 }
 async function recentPlays(env, uid) {
   const db = await activityDb(env);
@@ -358,6 +361,62 @@ async function userPut(env, uid, k, v) {
   await env.db.prepare("INSERT INTO user_data VALUES (?1, ?2, ?3) ON CONFLICT DO UPDATE SET v = excluded.v").bind(+uid, k, JSON.stringify(v)).run();
 }
 
+/* ---------------- daily message to listeners who asked for it ----------------
+   At most one message a day: the feast of the day and the mezmurs posted the day before. */
+const APP_LINK = "https://t.me/my_mezmur_12_bot/Mezmur";
+const MONTHS = ["መስከረም", "ጥቅምት", "ኅዳር", "ታኅሣሥ", "ጥር", "የካቲት", "መጋቢት", "ሚያዝያ", "ግንቦት", "ሰኔ", "ሐምሌ", "ነሐሴ", "ጳጉሜን"];
+const SAINT_DAYS = { 5: "የአቡነ ገብረ መንፈስ ቅዱስ", 7: "የቅድስት ሥላሴ", 12: "የቅዱስ ሚካኤል", 16: "የኪዳነ ምሕረት", 19: "የቅዱስ ገብርኤል", 21: "የእመቤታችን ቅድስት ማርያም", 22: "የቅዱስ ዑራኤል", 23: "የቅዱስ ጊዮርጊስ", 24: "የአቡነ ተክለ ሃይማኖት", 27: "የመድኃኔ ዓለም", 28: "የአማኑኤል" };
+const FEASTS = { "1-1": "ለአዲሱ ዓመት", "1-17": "ለመስቀል በዓል", "3-21": "ለጽዮን ማርያም በዓል", "5-11": "ለጥምቀት በዓል", "12-13": "ለደብረ ታቦር በዓል" };
+const EASTER_FEASTS = { "-7": "ለሆሣዕና በዓል", 0: "ለትንሣኤ በዓል", 39: "ለዕርገት በዓል", 49: "ለጰራቅሊጦስ በዓል" };
+const ethiopianDay = (now) => Math.floor((now + 3 * 36e5) / 864e5);   // days since 1970, on the calendar in Ethiopia
+function easter(year) {   // Orthodox Easter as days since 1970
+  const d = (19 * (year % 19) + 15) % 30, e = (2 * (year % 4) + 4 * (year % 7) - d + 34) % 7, n = d + e + 114;
+  return Date.UTC(year, Math.floor(n / 31) - 1, n % 31 + 1) / 864e5 + 13;   // shortcut: the calendars are 13 days apart until the year 2100
+}
+export function feastText(day) {
+  const r = (day + 2440588 - 1723856) % 1461, n = r % 365 + 365 * Math.floor(r / 1460), m = Math.floor(n / 30) + 1, d = n % 30 + 1, g = new Date(day * 864e5);
+  const feast = EASTER_FEASTS[day - easter(g.getUTCFullYear())] || (g.getUTCMonth() === 0 && g.getUTCDate() === 7 ? "ለልደት (ገና) በዓል" : FEASTS[m + "-" + d]);
+  if (feast) return `🎉 እንኳን ${feast} አደረሳችሁ!`;
+  return SAINT_DAYS[d] && m < 13 ? `🕊 ዛሬ ${MONTHS[m - 1]} ${d}፣ ${SAINT_DAYS[d]} መታሰቢያ ቀን ነው።` : "";
+}
+async function dailyText(env, day) {
+  const eve = new Date((day - 1) * 864e5).toISOString().slice(0, 10), ed = await kvGet(env, "edits", {}), parts = [feastText(day)];
+  const songs = (await kvGet(env, "new", [])).filter((s) => s.date === eve).map((s) => ({ ...s, artist: ((ed.artists || {})[s.artist]) || s.artist, ...((ed.songs || {})[s.id]) })).filter((s) => !s.hidden && !s.deleted);
+  if (songs.length) parts.push(`🎵 አዲስ መዝሙር (${songs.length})\n` + songs.slice(0, 5).map((s) => "• " + s.title + (s.artist && s.artist !== UNK ? " — " + s.artist : "")).join("\n") + (songs.length > 5 ? "\n…" : ""));
+  return { text: parts.filter(Boolean).join("\n\n"), link: APP_LINK + (songs.length === 1 ? "?startapp=" + songs[0].id : "") };
+}
+// shortcut: 25 listeners a minute, about 4,500 a morning. The free plan allows 50 requests to Telegram in one run; use Queues when more people ask.
+async function sendDaily(env, now) {
+  const day = ethiopianDay(now), { text, link } = await dailyText(env, day); if (!text) return;
+  const db = await activityDb(env); if (!db) return;
+  // The day is written first, so two runs at the same time cannot send the same message twice.
+  const { results } = await db.prepare("UPDATE notify SET day = ?1 WHERE user IN (SELECT user FROM notify WHERE day < ?1 LIMIT 25) RETURNING user").bind(day).all();
+  const gone = [], again = [];
+  await Promise.all(results.map(async ({ user }) => {
+    const r = await tgApi(env, "sendMessage", { chat_id: user, text, reply_markup: { inline_keyboard: [[{ text: "🎧 መዝሙር ያዳምጡ", url: link }]] } });
+    if (r.ok) return;
+    if (r.error_code === 403 || r.error_code === 400) gone.push(user); else if (r.error_code === 429 || r.error_code >= 500) again.push(user);
+    else console.error("notify", r.error_code, r.description);
+  }));
+  const changes = [...gone.map((u) => db.prepare("DELETE FROM notify WHERE user = ?1").bind(u)), ...again.map((u) => db.prepare("UPDATE notify SET day = 0 WHERE user = ?1").bind(u))];
+  if (changes.length) await db.batch(changes);
+}
+async function getsNotices(env, uid) {
+  const db = await activityDb(env); if (!db) return null;
+  return !!(await db.prepare("SELECT user FROM notify WHERE user = ?1").bind(+uid).first());
+}
+async function setNotify(request, env) {
+  const u = await authUser(request, env); if (!u) return json({ error: "Open the app in Telegram" }, 401);
+  const db = await activityDb(env); if (!db) return json({ error: "እባክዎ ትንሽ ቆይተው ይሞክሩ።" }, 503);
+  if (!(await request.json().catch(() => ({}))).on) { await db.prepare("DELETE FROM notify WHERE user = ?1").bind(+u.id).run(); return json({ notify: false }); }
+  if (await getsNotices(env, u.id)) return json({ notify: true });
+  // The first message also shows whether the bot may write to this person at all.
+  const r = await tgApi(env, "sendMessage", { chat_id: u.id, text: "🔔 ማሳወቂያ በርቷል። በበዓላት ቀን እና አዲስ መዝሙር ሲጨመር ጠዋት አንድ መልእክት ይደርስዎታል።\n\nለማቆም /stop ብለው ይላኩ።" });
+  if (!r.ok) return json({ error: "ቦቱ መልእክት እንዲልክልዎ አልተፈቀደም። ቦቱን ከፍተው Start ይጫኑ፣ ከዚያ እንደገና ይሞክሩ።" }, 409);
+  await db.prepare("INSERT OR IGNORE INTO notify VALUES (?1, ?2)").bind(+u.id, ethiopianDay(Date.now())).run();
+  return json({ notify: true });
+}
+
 /* ---------------- user playlists (strictly scoped by userId) ---------------- */
 async function requirePlaylistUser(request, env) {
   const u = await authUser(request, env);
@@ -438,7 +497,7 @@ async function followArtist(request, env, artist, on) {
 }
 
 /* ---------------- activity database (D1) ---------------- */
-const DB_VERSION = "tables2";   // change this name when a table is added below
+const DB_VERSION = "tables3";   // change this name when a table is added below
 let dbReady = false;
 // Returns the database with its tables ready, or null when none is connected. The app keeps working without it.
 async function activityDb(env) {
@@ -455,6 +514,7 @@ async function prepareDb(env) {
     "CREATE TABLE IF NOT EXISTS stat_listens (user INTEGER, ts INTEGER, song INTEGER, artist TEXT, category TEXT, seconds INTEGER, completed INTEGER, skipped INTEGER, replayed INTEGER, PRIMARY KEY (user, ts)) WITHOUT ROWID",
     "CREATE TABLE IF NOT EXISTS post_files (post TEXT PRIMARY KEY, fid TEXT NOT NULL) WITHOUT ROWID",
     "CREATE TABLE IF NOT EXISTS user_data (user INTEGER, k TEXT, v TEXT NOT NULL, PRIMARY KEY (user, k)) WITHOUT ROWID",
+    "CREATE TABLE IF NOT EXISTS notify (user INTEGER PRIMARY KEY, day INTEGER NOT NULL)",
     "CREATE TABLE IF NOT EXISTS stat_meta (k TEXT PRIMARY KEY)",
   ].map((q) => env.db.prepare(q)));
   await copyOldNumbers(env);
@@ -772,6 +832,13 @@ async function webhook(request, env) {
       const s = parseSong(cp, ch, songIdFor(ch, cp.message_id, chIdx));
       if (s) await upsertSongWithDedupe(env, await useKnownSinger(env, s));
     }
+    return new Response("ok");
+  }
+
+  if (dm && dm.from && /^\/stop\b/.test(dm.text || "")) {
+    const db = await activityDb(env); if (!db) return new Response("busy", { status: 503 });   // Telegram sends it again later
+    await db.prepare("DELETE FROM notify WHERE user = ?1").bind(+dm.from.id).run();
+    await replyBot(env, dm.chat.id, "🔕 ማሳወቂያ ጠፍቷል።");
     return new Response("ok");
   }
 

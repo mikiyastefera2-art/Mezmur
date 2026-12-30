@@ -390,6 +390,7 @@ const I = {
   rep:'<svg class="st" viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 013-3h13M17 3l3 3-3 3M20 13v2a3 3 0 01-3 3H4M7 21l-3-3 3-3"/></svg>',
   more:'<svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="18.5" r="1.9"/></svg>',
   find:'<svg class="st" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>',
+  bell:'<svg class="st" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2h-15zM10 21h4"/></svg>',
   phone:'<svg class="st" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8v6M9 11h6"/></svg>'
 };
 const ARM = '<path d="M10.6 9.4L9 4.5l3-3 3 3-1.6 4.9z"/><circle cx="12" cy="4.6" r=".9" fill="#1A1F3D" fill-opacity=".55"/>';
@@ -655,10 +656,20 @@ function drawHome(){
   guard('singers', () => { const row = el('div', 'singers'), order = [...ARTISTS.filter(a => favArtists.has(a)), ...ARTISTS.filter(a => a !== UNK && !favArtists.has(a))].slice(0, 12);
   row.append(...order.map(name => { const b = el('button', '', '', () => go('songs', 'All', name)), a = el('div', 'art round'); avatar(a, artistPhoto(name), () => initial(a, name)); b.append(a, el('span', '', name)); return b; }));
   box.append(sectionTitle('ዘማሪያን', () => go('artists', 'All', null, true)), row); });
+  if (notify === false) box.append(notifyBtn());
   if (canInstall) { const b = el('button', 'pill2 wide', '', () => { try { tg.addToHomeScreen(); } catch(e){} }); b.innerHTML = I.phone; b.append('መተግበሪያውን በስልክዎ ገጽ ላይ ያስቀምጡ'); box.append(b); }
   box.querySelectorAll('.sug-list,.singers').forEach(e => e.scrollLeft = left[e.className] || 0);
 }
-let canInstall = false;
+let canInstall = false, notify = null;   // null = not known yet
+/* Turns the daily message of the bot on or off. Telegram first asks the listener whether the bot may write. */
+function notifyBtn(){
+  const b = el('button', 'pill2 wide', '', () => {
+    const save = () => { b.disabled = true; api('POST', '/api/notify', { on: !notify }).then(d => { notify = d.notify; buzz('light'); if (isHome()) drawHome(); drawMine(); }).catch(e => { b.disabled = false; b.lastChild.textContent = e.message; }); };
+    if (notify || !tgHas('6.9')) return save();
+    tg.requestWriteAccess(ok => { if (ok) save(); });
+  });
+  b.innerHTML = I.bell; b.append(notify ? 'ማሳወቂያ በርቷል · ለማጥፋት ይጫኑ' : 'የበዓላት እና የአዲስ መዝሙር ማሳወቂያ ይድረሰኝ'); return b;
+}
 if (tgHas('8.0')) try { tg.checkHomeScreenStatus(s => { if (s === 'missed') { canInstall = true; if (document.body.classList.contains('home')) drawHome(); } }); } catch(e){}
 
 /* ---------- 6. Player ---------- */
@@ -770,8 +781,13 @@ $('mPlay').onclick = e => { e.stopPropagation(); buzz('light'); toggle(); };
 $('mNext').onclick = e => { e.stopPropagation(); step(1); };
 $('next').onclick = () => step(1);
 $('prev').onclick = () => { if (au.currentTime > 4) au.currentTime = 0; else step(-1); };
-$('mini').onclick = () => $('full').classList.add('open');
-$('mini').onkeydown = e => { if (e.key === 'Enter' && e.target === $('mini')) $('full').classList.add('open'); };
+/* The player opens on the lyrics when the mezmur has them. A listener who chose the cover keeps the cover. */
+function openFull(){
+  $('full').classList.add('open'); if (keep.get('cover', 0) || $('full').classList.contains('inf')) return;
+  const id = idOf(cur); loadLyrics().then(() => { if (cur >= 0 && idOf(cur) === id && !keep.get('cover', 0) && !$('full').classList.contains('inf')) setView(SONGS[cur].lyrics ? 'ly' : 'cov'); });
+}
+$('mini').onclick = openFull;
+$('mini').onkeydown = e => { if (e.key === 'Enter' && e.target === $('mini')) openFull(); };
 $('close').onclick = () => $('full').classList.remove('open');
 /* Pull down to close the player; on the cover, swipe sideways for the next or previous mezmur */
 (() => {
@@ -790,7 +806,7 @@ function setView(m){
   if (m === 'ly') loadLyrics();
 }
 const setLy = on => setView(on ? 'ly' : 'cov');
-$('sC').onclick = () => setView('cov'); $('sL').onclick = () => setView('ly'); $('sI').onclick = () => setView('inf');
+$('sC').onclick = () => { keep.set('cover', 1); setView('cov'); }; $('sL').onclick = () => { keep.set('cover', 0); setView('ly'); }; $('sI').onclick = () => setView('inf');
 $('tgBtn').onclick = () => { if (cur >= 0) openPost(SONGS[cur]); };
 $('favF').onclick = () => { if (cur >= 0) toggleFav(cur); };
 $('shufB').onclick = () => setShuffle(!shuffle);
@@ -1022,6 +1038,7 @@ function drawMine(){
     if (n.length) { const b = el('button', 'icb', '', () => playList(p, n[0])); b.setAttribute('aria-label', 'Play ' + p.name); b.innerHTML = I.play; r.append(b); }
     return r;
   }), sectionTitle('ተወዳጆች'));
+  if (typeof notify === 'boolean') box.prepend(notifyBtn());
   if (!lists.length) h.after(el('p', 'mu', 'ለጸሎት፣ ለጉዞ ወይም ለጉባኤ የራስዎን ዝርዝር ያዘጋጁ።'));
 }
 $('plOpen').onclick = () => openSheet();
@@ -1099,6 +1116,7 @@ async function init(){
 
   const [fresh, me] = await Promise.all([dataP, meP]);
   if (me) guard('me', () => {
+    if (typeof me.notify === 'boolean') { notify = me.notify; if (!$('mine').hidden) drawMine(); }
     if (Array.isArray(me.artists)) setFavArtists(me.artists);
     if (Array.isArray(me.recent) && hist.length < 5) hist = me.recent.reverse().map(r => { const s = SONGS[at(r.song)]; return s && { id: s.id, artist: s.artist, category: s.category || '', ts: r.ts }; }).filter(Boolean);
   });
