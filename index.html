@@ -609,7 +609,7 @@ function suggest(n){
 let sugIds = null;   // kept while the app is open, so the row does not change under the listener's finger
 window._refreshSug = () => { sugIds = null; if (document.body.classList.contains('home')) drawHome(); };
 
-function head(text, more){
+function sectionTitle(text, more){   // not "head": Telegram on iPhone puts its own "head" into the page and would replace it
   const h = el('div', 'hd'); h.append(el('h2', '', text));
   if (more) { const b = el('button', 'all', 'ሁሉም', more); b.setAttribute('aria-label', 'ሁሉም ' + text); h.append(b); }
   return h;
@@ -638,10 +638,10 @@ function syncFeatured(){ const g = $('feat').querySelector('.go'); if (g) g.inne
 function drawHome(){
   const box = $('homeX'), left = {}; box.querySelectorAll('.sug-list,.singers').forEach(e => left[e.className] = e.scrollLeft);
   guard('continue', drawFeatured); box.replaceChildren();
-  guard('today', () => { const t = todayPicks(); if (!t.list.length) return; box.append(head('የዛሬ መዝሙራት')); const d = el('p', 'date', t.date); if (t.saint) d.append(' · ', el('b', '', t.saint)); box.append(d, cards('today', t.list.map(i => ({ i })))); });
+  guard('today', () => { const t = todayPicks(); if (!t.list.length) return; box.append(sectionTitle('የዛሬ መዝሙራት')); const d = el('p', 'date', t.date); if (t.saint) d.append(' · ', el('b', '', t.saint)); box.append(d, cards('today', t.list.map(i => ({ i })))); });
   guard('heard', () => { const heard = [...new Set(hist.slice().reverse().filter(h => !h.skip).map(h => at(h.id)))].filter(i => i >= 0 && SONGS[i].id !== last.id).slice(0, 10);
-  if (heard.length > 2) box.append(head('በቅርቡ ያዳመጡት'), cards('heard', heard.map(i => ({ i })))); });
-  guard('categories', () => { box.append(head('ምድቦች'));
+  if (heard.length > 2) box.append(sectionTitle('በቅርቡ ያዳመጡት'), cards('heard', heard.map(i => ({ i })))); });
+  guard('categories', () => { box.append(sectionTitle('ምድቦች'));
   const g = el('div', 'tiles');
   CATS.slice(1, -1).forEach(k => {
     const n = SONGS.filter(s => s.category === k).length; if (!n) return;
@@ -650,10 +650,10 @@ function drawHome(){
   });
   g.classList.toggle('two', g.children.length % 3 === 1); box.append(g); });
   guard('foryou', () => { if (!sugIds) sugIds = suggest(8).map(x => ({ id: idOf(x.i), why: x.why }));
-  box.append(head('ለእርስዎ የተመረጡ'), cards('foryou', sugIds.map(x => ({ i: at(x.id), why: x.why })).filter(x => x.i >= 0))); });
+  box.append(sectionTitle('ለእርስዎ የተመረጡ'), cards('foryou', sugIds.map(x => ({ i: at(x.id), why: x.why })).filter(x => x.i >= 0))); });
   guard('singers', () => { const row = el('div', 'singers'), order = [...ARTISTS.filter(a => favArtists.has(a)), ...ARTISTS.filter(a => a !== UNK && !favArtists.has(a))].slice(0, 12);
   row.append(...order.map(name => { const b = el('button', '', '', () => go('songs', 'All', name)), a = el('div', 'art round'); avatar(a, artistPhoto(name), () => initial(a, name)); b.append(a, el('span', '', name)); return b; }));
-  box.append(head('ዘማሪያን', () => go('artists', 'All', null, true)), row); });
+  box.append(sectionTitle('ዘማሪያን', () => go('artists', 'All', null, true)), row); });
   if (canInstall) { const b = el('button', 'pill2 wide', '', () => { try { tg.addToHomeScreen(); } catch(e){} }); b.innerHTML = I.phone; b.append('መተግበሪያውን በስልክዎ ገጽ ላይ ያስቀምጡ'); box.append(b); }
   box.querySelectorAll('.sug-list,.singers').forEach(e => e.scrollLeft = left[e.className] || 0);
 }
@@ -1010,7 +1010,7 @@ function drawOne(id){
 }
 /* My page: playlists above the favorites */
 function drawMine(){
-  const box = $('mine'); if (!(tg && tg.initData) && !lists.length) return box.replaceChildren(head('ተወዳጆች'));
+  const box = $('mine'); if (!(tg && tg.initData) && !lists.length) return box.replaceChildren(sectionTitle('ተወዳጆች'));
   if (Date.now() - listsAt > 300000) { listsAt = Date.now(); api('GET', '/api/playlists').then(setLists).catch(() => {}); }
   const h = el('div', 'hd'); h.append(el('h2', '', 'የእኔ ዝርዝሮች'), el('button', 'all', '＋ አዲስ', () => openSheet()));
   box.replaceChildren(h, ...lists.map(p => {
@@ -1020,7 +1020,7 @@ function drawMine(){
     r.firstChild.onclick = () => { openPop(); drawOne(p.id); };
     if (n.length) { const b = el('button', 'icb', '', () => playList(p, n[0])); b.setAttribute('aria-label', 'Play ' + p.name); b.innerHTML = I.play; r.append(b); }
     return r;
-  }), head('ተወዳጆች'));
+  }), sectionTitle('ተወዳጆች'));
   if (!lists.length) h.after(el('p', 'mu', 'ለጸሎት፣ ለጉዞ ወይም ለጉባኤ የራስዎን ዝርዝር ያዘጋጁ።'));
 }
 $('plOpen').onclick = () => openSheet();
