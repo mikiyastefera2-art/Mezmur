@@ -333,7 +333,7 @@ const UNK = 'ያልታወቀ ዘማሪ';
 const STREAM = 'https://mezmur-stream.mikotefera2.workers.dev';   // your streaming address (the Cloudflare Worker)
 const APP_LINK = 'https://t.me/my_mezmur_12_bot/Mezmur';
 const FAV = '♥ Favorites';
-const CATS = ['All','👏 የቸብቸቦ መዝሙራት','🎻 የበገና መዝሙራት','👑 የቅዱሳን መዝሙራት','⛪️ የንግስ መዝሙራት','💍 የሠርግ መዝሙራት','🌦 ወቅታዊ መዝሙራት','📖 ምንባብና ጸሎት','✝️ ሕማማት','🎧 መተት','🥁 ወረብ','🗓 የዐቢይ ጾም ሳምንታት', FAV];
+const CATS = ['All','👏 የቸብቸቦ መዝሙራት','🎻 የበገና መዝሙራት','👑 የቅዱሳን መዝሙራት','🎶 የምስጋና መዝሙራት','🙏 የንስሐ መዝሙራት','⛪️ የንግስ መዝሙራት','💍 የሠርግ መዝሙራት','🌦 ወቅታዊ መዝሙራት','📖 ምንባብና ጸሎት','✝️ ሕማማት','🎧 መተት','🥁 ወረብ','🗓 የዐቢይ ጾም ሳምንታት', FAV];
 
 const tg = window.Telegram && Telegram.WebApp;
 const $ = id => document.getElementById(id);
@@ -420,6 +420,8 @@ const LOOKS = [   // word in the category name, colour, icon
   [/ቸብቸቦ/, '#A63D2A', HOLD+'<ellipse cx="12" cy="6" rx="6.5" ry="2.5"/><path d="M5.5 6L8 19c.4 1.4 7.6 1.4 8 0l2.5-13M6.6 11.5L12 19.5l5.4-8"/></svg>'],
   [/በገና/, '#80540A', HOLD+'<path d="M6 3l1.6 14M18 3l-1.6 14M4.5 5.5h15M7 17h10v4H7zM10 5.5V17M12 5.5V17M14 5.5V17"/></svg>'],
   [/ቅዱሳን/, '#34449F', HOLD+'<circle cx="12" cy="9" r="3"/><circle cx="12" cy="9" r="6.5"/><path d="M4.5 21c.8-3.4 3.6-4.5 7.5-4.5s6.7 1.1 7.5 4.5"/></svg>'],
+  [/ምስጋና/, '#94500B', HOLD+'<path d="M9 18V6l11-2.5V15.5M9 9.5l11-2.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/></svg>'],
+  [/ንስሐ/, '#4A4E86', HOLD+'<path d="M12 3.5c3.5 4.4 5.5 7.3 5.5 10.2a5.5 5.5 0 01-11 0c0-2.9 2-5.8 5.5-10.2zM12 16.5a2.8 2.8 0 01-2.8-2.8"/></svg>'],
   [/ንግስ|ንግሥ/, '#0F6466', HOLD+'<path d="M12 2v5M10.2 3.8h3.6M3.5 13L12 7l8.5 6M6 11.5V21h12v-9.5M10 21v-4a2 2 0 014 0v4"/></svg>'],
   [/ሠርግ|ሰርግ/, '#85306A', HOLD+'<circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg>'],
   [/ወቅታዊ/, '#2F6A3C', HOLD+'<rect x="4" y="5" width="16" height="15.5" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M12 12.5v5M9.8 14.5h4.4"/></svg>'],
