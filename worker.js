@@ -12,7 +12,7 @@
 const VERSION = 5;   // the admin page checks this to know whether this file is up to date
 const CHANNEL = "yamazemur_getemoche";
 const UNK = "ያልታወቀ ዘማሪ";
-const CATEGORIES = ["👏 የቸብቸቦ መዝሙራት", "🎻 የበገና መዝሙራት", "👑 የቅዱሳን መዝሙራት", "⛪️ የንግስ መዝሙራት", "💍 የሠርግ መዝሙራት", "🌦 ወቅታዊ መዝሙራት"];
+const CATEGORIES = ["👏 የቸብቸቦ መዝሙራት", "🎻 የበገና መዝሙራት", "👑 የቅዱሳን መዝሙራት", "🎶 የምስጋና መዝሙራት", "🙏 የንስሐ መዝሙራት", "⛪️ የንግስ መዝሙራት", "💍 የሠርግ መዝሙራት", "🌦 ወቅታዊ መዝሙራት", "📖 ምንባብና ጸሎት", "✝️ ሕማማት", "🎧 መተት", "🥁 ወረብ", "🗓 የዐቢይ ጾም ሳምንታት"];
 const TYPES = { mp3: "audio/mpeg", m4a: "audio/mp4", mp4: "audio/mp4", ogg: "audio/ogg", oga: "audio/ogg", opus: "audio/ogg", wav: "audio/wav" };
 /* The Worker's cache (cache_options.enabled) answers before this code runs and does not look at who is asking.
    So an answer is private unless its route says "public" itself. Never make an answer that depends on X-Init-Data public. */
@@ -852,10 +852,21 @@ function labelledSinger(body) {
   for (let k = body.length - 1; k >= 0; k--) if (LABELS.includes(clean(body[k]))) { const n = clean(nextLine(body, k)); if (okName(n)) return n; break; }
   return "";
 }
-function category(text) {
-  const rules = [[CATEGORIES[1], /በገና/], [CATEGORIES[4], /ሠርግ|ሰርግ|ሙሽራ/], [CATEGORIES[0], /ቸብቸቦ/], [CATEGORIES[3], /ንግሥ|ንግስ/], [CATEGORIES[2], /ጻድቅ|አቡነ|ሰማዕት|ሚካኤል|ገብርኤል|ጊዮርጊስ|ተክለ ?ሃይማኖት|ራጉኤል|ሩፋኤል|ዮሐንስ|ጴጥሮስ|ጳውሎስ/]];
-  for (const [n, rx] of rules) if (rx.test(text)) return n;
-  return "";
+// Category of a new post, from clear words in its title. The lyrics are not used: "መንግስት" or "ሙሽራ" in a verse says little about the song. No clear word = no category.
+const CAT_WORDS = [
+  ["ወረብ", "ወረብ"],
+  ["በገና", "በገና"],
+  ["ቸብቸቦ", "ቸብቸቦ"],
+  ["ሠርግ", "ሠርግ|ሙሽራ|ሙሽሮች|መርዓዊ|መርዓት|ጋብቻ|ቃና ዘገሊላ"],
+  ["ወቅታዊ", "ሆሣዕና|ትንሣኤ|ተንሥአ|ጥምቀት|ተጠምቀ|ተጠመቀ|ዮርዳኖስ|ቤተልሔም|ተወልደ|ተወለደ|ደብረ ታቦር|ቡሄ|ሆያ ሆዬ|እንቁጣጣሽ|አበባየሆሽ|አዲስ ዓመት|ዐውደ ዓመት|ደመራ|ዕሌኒ|ፍልሰታ|አርጋለች|አረገች|ዐረገ|አክሊለ ጽጌ|ማኅሌተ ጽጌ|ጰራቅሊጦስ"],
+  ["ሕማማት", "ቀራንዮ|ጎልጎታ|ጌቴሴማኒ|ስቅለት|ሕማማት"],
+  ["ቅዱሳን", "ማርያም|ድንግል|እመቤት|ኪዳነ ምሕረት|ኪዳነ ምህረት|ወላዲተ|ጻድቅ|ጻድቃን|አቡነ|ሰማዕት|ሚካኤል|ገብርኤል|ጊዮርጊስ|ተክለ ሃይማኖት|ራጉኤል|ሩፋኤል|ዑራኤል|ገብረ መንፈስ ቅዱስ|አርሴማ|ክርስቶስ ሠምራ|እስጢፋኖስ|ዮሐንስ|ጴጥሮስ|ጳውሎስ|ያሬድ"],
+  ["ንስሐ", "ንስሐ|ማረኝ|በደሌ|ኃጢአት"],
+  ["ምስጋና", "ምስጋና|ተመስገን|ይመስገን|ላመስግን|እናመስግን|ውለታ|እልል"]
+];
+function category(title) {
+  const t = normKey(title), hit = CAT_WORDS.find(([, words]) => words.split("|").some((w) => t.includes(normKey(w))));
+  return (hit && CATEGORIES.find((c) => c.includes(hit[0]))) || "";
 }
 function parseSong(m, chatUsername = CHANNEL, overrideId = null, msgId = m.message_id) {
   const a = m.audio; if (!a) return null;
@@ -884,7 +895,7 @@ function parseSong(m, chatUsername = CHANNEL, overrideId = null, msgId = m.messa
   }
   let lyrics = keep.join("\n").trim().replace(/\n{3,}/g, "\n\n");
   if (lyrics.replace(/\s/g, "").length < 40) lyrics = "";
-  const out = { id: overrideId || m.message_id, title, artist: singer || UNK, category: category(title + " " + lyrics), lyrics, dur: a.duration || 0, date: new Date(((m.forward_origin && m.forward_origin.date) || m.forward_date || m.date || 0) * 1000).toISOString().slice(0, 10), fid: a.file_id, fuid: a.file_unique_id || "", size: a.file_size || 0 };
+  const out = { id: overrideId || m.message_id, title, artist: singer || UNK, category: category(title), lyrics, dur: a.duration || 0, date: new Date(((m.forward_origin && m.forward_origin.date) || m.forward_date || m.date || 0) * 1000).toISOString().slice(0, 10), fid: a.file_id, fuid: a.file_unique_id || "", size: a.file_size || 0 };
   if (chatUsername && normChannel(chatUsername) !== CHANNEL) { out.channel = normChannel(chatUsername); out.msgId = msgId; }
   return out;
 }
