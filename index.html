@@ -532,11 +532,12 @@ function renderList(){
   view = SONGS.map((s, i) => i).filter(i => { const s = SONGS[i]; return (cat === 'All' || (cat === FAV ? favs.has(idOf(i)) : s.category === cat)) && (!artist || s.artist === artist); });
   if (q && tab === 'songs') view = search(view, q);
   const key = keyOf(); if (key !== lastKey) { shown = 60; lastKey = key; }
-  $('sideCats').replaceChildren(...CATS.slice(1, -1).map(k => el('button', 'nv' + (cat === k && tab === 'songs' ? ' on' : ''), clean(k), () => go('songs', k, null, true))));
+  const cats = CATS.filter(k => k === 'All' || k === FAV || k === cat || SONGS.some(s => s.category === k));   // an empty category shows again with its first song
+  $('sideCats').replaceChildren(...cats.slice(1, -1).map(k => el('button', 'nv' + (cat === k && tab === 'songs' ? ' on' : ''), clean(k), () => go('songs', k, null, true))));
   const c = $('cats'); c.replaceChildren();
   if (tab === 'songs') {
     if (artist) c.append(chip('✕ ' + artist, true, goBack));
-    CATS.forEach(k => c.append(chip(k === 'All' ? 'ሁሉም' : k === FAV ? '♥ ተወዳጆች' : clean(k), k === cat, () => { cat = k; renderList(); })));
+    cats.forEach(k => c.append(chip(k === 'All' ? 'ሁሉም' : k === FAV ? '♥ ተወዳጆች' : clean(k), k === cat, () => { cat = k; renderList(); })));
     const on = c.querySelector('.on'); if (on) c.scrollLeft = on.offsetLeft - 60;
   }
   $('actions').style.display = tab === 'songs' ? '' : 'none';
